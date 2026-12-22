@@ -7,7 +7,7 @@
 | Part | Where | Plan | Address |
 | --- | --- | --- | --- |
 | Web (Next.js) | Hostinger (Node.js), from `web/` | Business Web Hosting | `https://whatifxi.com` |
-| Web (Next.js) | Vercel, project root `web/` | Hobby (free) | `https://gully11-dev.vercel.app` |
+| Web (Next.js) | Vercel, project root `web/` | Hobby (free) | preview builds; `gully11-dev.vercel.app` redirects to whatifxi.com |
 | API (FastAPI) | Render, from `render.yaml` | Free | `https://gully11-api-dev.onrender.com` |
 | Database | Aiven for PostgreSQL | Free (1 GB, no card; ours is ~325 MB) | private Service URI |
 
@@ -23,6 +23,11 @@ the console).
 **Free-plan behaviour:** the API sleeps after 15 idle minutes. The next visit wakes
 it (about a minute; pages wait up to 60 s), and a live auction room is lost if
 everyone in it goes idle long enough for that to happen.
+
+**Database load:** the API keeps answers made from the player data in memory
+(`api/src/gully_api/memory.py`), so a page only costs the database something the first
+time. It looks for newly loaded data every five minutes (`data_coverage.loaded_at`) and
+then starts afresh; a restart does too. An answer from memory carries `X-Cache: hit`.
 
 ## One-time setup
 

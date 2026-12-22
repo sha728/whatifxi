@@ -120,10 +120,7 @@ def player_ranks(player_id: str, format: Annotated[Format, Query()], conn=Depend
     totals = cmp._totals(conn, player_id, format, None, None)
     if not totals:
         raise HTTPException(404, "no stats for this player in that format")
-    pools = conn.execute(
-        "SELECT count(*) FILTER (WHERE balls_faced >= %(n)s) AS bat, "
-        "count(*) FILTER (WHERE balls_bowled >= %(n)s) AS bowl "
-        "FROM player_format_stats WHERE format = %(f)s", {"n": cmp.MIN_BALLS, "f": format}).fetchone()
+    pool = cmp.pool(conn, format)
     return Ranks(player_id=player_id, format=format, min_balls_for_pool=cmp.MIN_BALLS,
-                 min_sample_to_rank=cmp.MIN_SAMPLE, pool_batting=pools["bat"], pool_bowling=pools["bowl"],
+                 min_sample_to_rank=cmp.MIN_SAMPLE, pool_batting=pool.batting, pool_bowling=pool.bowling,
                  metrics=cmp._metrics(conn, totals, format))

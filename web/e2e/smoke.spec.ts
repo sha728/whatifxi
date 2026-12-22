@@ -48,6 +48,18 @@ test("search a player and open their page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Kohli");
 });
 
+test("the site's other addresses send visitors to whatifxi.com", async ({ request }) => {
+  const path = "/players/ba607b88?format=ODI";
+  for (const host of ["gully11-dev.vercel.app", "www.whatifxi.com"]) {
+    const r = await request.get(path, { headers: { host }, maxRedirects: 0 });
+    expect(r.status(), host).toBe(308);
+    expect(r.headers().location).toBe(`https://whatifxi.com${path}`);
+  }
+  // A preview build of a change still opens.
+  const preview = await request.get("/", { headers: { host: "gully11-dev-git-a-change.vercel.app" }, maxRedirects: 0 });
+  expect(preview.status()).toBe(200);
+});
+
 test("the Men / Women switch flips the players list and stays on", async ({ page, isMobile }) => {
   await page.goto("/players");
   await expect(page.getByText(/men's players/i).first()).toBeVisible();

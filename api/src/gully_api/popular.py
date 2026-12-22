@@ -2,13 +2,13 @@
 each other, and the longest batter v bowler contests. These get a place in the sitemap
 and links across the site; any other pair still works, it just isn't put forward."""
 
-import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from .db import get_conn
+from .memory import on_new_data
 
 router = APIRouter(tags=["compare"])
 
@@ -17,7 +17,6 @@ router = APIRouter(tags=["compare"])
 TOP = {("male", "bat"): 36, ("male", "ar"): 14, ("male", "bowl"): 20,
        ("female", "bat"): 12, ("female", "ar"): 8, ("female", "bowl"): 8}
 CONTESTS = 150          # batter v bowler, by balls between them
-CACHE_SECONDS = 3600    # the data changes about weekly
 
 # Prominence: matches, a Test counting three times a T20 and an ODI one and a half;
 # and double for players active in the last two years of the data.
@@ -54,14 +53,20 @@ class Pair(BaseModel):
     b: PairPlayer
 
 
-_cache: tuple[float, list[Pair]] | None = None
+_cache: list[Pair] | None = None        # kept until new data is loaded
+
+
+@on_new_data
+def _forget() -> None:
+    global _cache
+    _cache = None
 
 
 def popular_pairs(conn) -> list[Pair]:
     """Most prominent first, each pair once."""
     global _cache
-    if _cache and time.monotonic() - _cache[0] < CACHE_SECONDS:
-        return _cache[1]
+    if _cache:
+        return _cache
     groups: dict[tuple[str, str], list[dict]] = {}
     for r in conn.execute(f"SELECT * FROM ({_PLAYERS}) t WHERE rank <= %s ORDER BY rank", (max(TOP.values()),)):
         key = (r["gender"], r["kind"])
@@ -82,7 +87,7 @@ def popular_pairs(conn) -> list[Pair]:
             seen.add(key)
             pairs.append(p)
     if pairs:                       # an empty answer mid-load isn't worth keeping
-        _cache = (time.monotonic(), pairs)
+        _cache = pairs
     return pairs
 
 
