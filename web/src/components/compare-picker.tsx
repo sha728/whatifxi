@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { displayName, FORMAT_LABEL, formatsFor, genderOf, type Format, type Gender } from "@/lib/api";
+import { pairPath } from "@/lib/pairs";
 import { cn } from "@/lib/utils";
 
 type P = { id: string; name: string } | null;
@@ -82,13 +83,15 @@ export function ComparePicker({ a, b, format, from, to }: {
     const A = next.a !== undefined ? next.a : a;
     const B = next.b !== undefined ? next.b : b;
     const u = new URLSearchParams({ format: next.f ?? format });
-    if (A) u.set("a", A.id);
-    if (B) u.set("b", B.id);
+    // Both picked: the pair's own page. Until then, the tool with what there is.
+    const pair = A && B && A.id !== B.id ? pairPath(A, B) : null;
+    if (!pair && A) u.set("a", A.id);
+    if (!pair && B) u.set("b", B.id);
     const f0 = next.y0 ?? y0;
     const f1 = next.y1 ?? y1;
     if (/^\d{4}$/.test(f0)) u.set("from", f0);
     if (/^\d{4}$/.test(f1)) u.set("to", f1);
-    router.push(`/compare?${u}`, { scroll: false });
+    router.push(`${pair ?? "/compare"}?${u}`, { scroll: false });
   }
 
   return (

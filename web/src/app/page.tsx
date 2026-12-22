@@ -41,10 +41,10 @@ const QUICK = [
   { href: "/venues/lord-s", label: "Lord’s" },
 ];
 const MATCHUPS = [
-  { href: "/compare?a=ba607b88&b=30a45b23&format=Test", a: "Kohli", b: "Smith", f: "Tests" },
-  { href: "/compare?a=a343262c&b=d027ba9f&format=Test", a: "Root", b: "Williamson", f: "Tests" },
-  { href: "/compare?a=462411b3&b=5f547c8b&format=IPL", a: "Bumrah", b: "Rashid", f: "IPL" },
-  { href: "/compare?a=ba607b88&b=740742ef&format=IPL", a: "Kohli", b: "Rohit", f: "IPL" },
+  { href: "/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88?format=Test", a: "Kohli", b: "Smith", f: "Tests" },
+  { href: "/compare/joe-root-vs-kane-williamson-a343262c-d027ba9f?format=Test", a: "Root", b: "Williamson", f: "Tests" },
+  { href: "/compare/jasprit-bumrah-vs-rashid-khan-462411b3-5f547c8b?format=IPL", a: "Bumrah", b: "Rashid", f: "IPL" },
+  { href: "/compare/rohit-sharma-vs-virat-kohli-740742ef-ba607b88?format=IPL", a: "Kohli", b: "Rohit", f: "IPL" },
 ];
 
 // What each game asks of you, in three short steps. Numbers follow the rules in the

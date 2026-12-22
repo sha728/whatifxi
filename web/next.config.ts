@@ -7,6 +7,10 @@ const MIRROR_HOSTS = [".*\\.vercel\\.app", ".*\\.hostingersite\\.com"];
 const nextConfig: NextConfig = {
   // A production build can live next to the dev server's .next (NEXT_DIST_DIR=.next-prod).
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Next streams a page's title, canonical and noindex tags into <body> for most visitors,
+  // Googlebot included, but search engines only trust them in <head>. This makes every
+  // request wait for them, so they always land in <head>.
+  htmlLimitedBots: /.*/,
   // The home page points agents at its plain-text descriptions, and varies by Accept
   // because middleware.ts serves it as Markdown on request.
   async headers() {
