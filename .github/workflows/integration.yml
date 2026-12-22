@@ -46,6 +46,10 @@ jobs:
 
       - name: Pipeline (download, parse, build, spot-check, load)
         working-directory: pipeline
+        env:
+          # Read the data-* releases as this repo, not anonymously: anonymous calls
+          # share a 60-an-hour limit per IP with everyone on the same runner.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           uv sync --locked
           # cricsheet.org challenges CI servers, so use the newest data-* release

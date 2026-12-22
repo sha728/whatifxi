@@ -5,6 +5,7 @@ Cricsheet data is licensed under ODC-BY: credit Cricsheet wherever it is shown.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import httpx
@@ -76,9 +77,13 @@ SNAPSHOT_FILES = {"all_json.zip": ZIP_MAGIC, "people.csv": REGISTER_HEADER}
 
 
 def latest_snapshot(repo: str) -> dict:
-    """Newest data-* release of ``repo`` (owner/name) via the public GitHub API."""
-    r = httpx.get(f"https://api.github.com/repos/{repo}/releases", timeout=60,
-                  headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
+    """Newest data-* release of ``repo`` (owner/name) via the GitHub API (with GITHUB_TOKEN if set)."""
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
+    # Without a token GitHub allows 60 API calls an hour per IP address, and Actions
+    # runners share their addresses: CI passes GITHUB_TOKEN so the call isn't refused.
+    if token := os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {token}"
+    r = httpx.get(f"https://api.github.com/repos/{repo}/releases", timeout=60, headers=headers)
     r.raise_for_status()
     snaps = [rel for rel in r.json() if rel["tag_name"].startswith(SNAPSHOT_PREFIX)]
     if not snaps:
