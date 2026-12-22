@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compare, h2h, meta, players, popular, sitemap, splits, venues
+from . import compare, h2h, memory, meta, players, popular, sitemap, splits, venues
 from .xi import router as xi_router
 from .auction import router as auction_router
 from .season import router as season_router
@@ -19,6 +19,7 @@ from .settings import settings
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     open_pool()
+    memory.forget()                        # a fresh start may be on fresh data
     apply_app_schema()
     ROOMS.store = Store(connection)        # running auctions survive a restart
     try:
@@ -33,6 +34,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="What If XI API", version="0.1.0", lifespan=lifespan)
+# Innermost (added first), so a remembered answer still gets its caller's CORS headers.
+app.add_middleware(memory.Answers)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

@@ -6,6 +6,9 @@ balls bowled for bowling metrics. Percentiles use career numbers for the pool,
 so a year-range figure is placed on the same career scale.
 """
 
+import threading
+from bisect import bisect_left, bisect_right
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -13,6 +16,7 @@ from pydantic import BaseModel
 
 from . import matchups as mu
 from .db import get_conn
+from .memory import on_new_data
 from .players import Format
 
 router = APIRouter(tags=["compare"])
@@ -101,30 +105,77 @@ def _totals(conn, pid: str, fmt: str, y0: int | None, y1: int | None) -> dict | 
         (pid, fmt, y0 or 0, y1 or 9999)).fetchone()
 
 
+def _metric_keys(fmt: str) -> list[str]:
+    return [k for k in METRICS if not (k in GAME_STATE and fmt == "Test")]
+
+
+def _balls_col(key: str) -> str:
+    """The balls that decide whether a figure is ranked."""
+    bat = METRICS[key][1] == "bat"
+    if key in GAME_STATE:   # only balls the model covers (no DLS games, no Hundred)
+        return "impact_bat_balls" if bat else "impact_bowl_balls"
+    return "balls_faced" if bat else "balls_bowled"
+
+
+class Pool(BaseModel):
+    """Who a format's players are ranked against: each metric's figures, lowest first."""
+    batting: int            # players with MIN_BALLS faced
+    bowling: int            # and bowled
+    values: dict[str, list[float]]
+
+
+_pools: dict[str, Pool] = {}        # by format, kept until new data is loaded
+_pools_lock = threading.Lock()
+
+
+@on_new_data
+def _forget_pools() -> None:
+    _pools.clear()
+
+
+def pool(conn, fmt: str) -> Pool:
+    """The format's ranking pool. One read of its players, then from memory: ranking
+    used to read them all again for every figure on every page."""
+    if (kept := _pools.get(fmt)) is not None:
+        return kept
+    with _pools_lock:               # one request reads it, any others wait for that
+        if (kept := _pools.get(fmt)) is not None:
+            return kept
+        keys = _metric_keys(fmt)
+        cols = ", ".join(f"CASE WHEN {_balls_col(k)} >= {MIN_BALLS} THEN ({METRICS[k][3]})::float END AS {k}" for k in keys)
+        rows = conn.execute(
+            f"SELECT coalesce(balls_faced, 0) >= {MIN_BALLS} AS bats, coalesce(balls_bowled, 0) >= {MIN_BALLS} AS bowls, "
+            f"{cols} FROM player_format_stats WHERE format = %(f)s", {"f": fmt, "spell": _spell(fmt)}).fetchall()
+        made = Pool(batting=sum(r["bats"] for r in rows), bowling=sum(r["bowls"] for r in rows),
+                    values={k: sorted(r[k] for r in rows if r[k] is not None) for k in keys})
+        if rows:                    # an empty answer mid-load isn't worth keeping
+            _pools[fmt] = made
+        return made
+
+
+def _percentile(values: list[float], x: float, higher: bool) -> float | None:
+    """The share of the pool this figure beats, to one decimal, halves rounded up."""
+    if not values:
+        return None
+    beaten = bisect_left(values, x) if higher else len(values) - bisect_right(values, x)
+    return float((Decimal(100 * beaten) / len(values)).quantize(Decimal("0.1"), ROUND_HALF_UP))
+
+
 def _metrics(conn, totals: dict, fmt: str) -> list[Metric]:
+    spell, keys = _spell(fmt), _metric_keys(fmt)
+    figures = conn.execute(
+        f"SELECT {', '.join(f'({METRICS[k][3]})::float AS {k}' for k in keys)} "
+        f"FROM (SELECT {', '.join(f'%({c})s::float AS {c}' for c in AGG_COLS)}) t",
+        {**{c: totals[c] or 0 for c in AGG_COLS}, "spell": spell}).fetchone()
+    ranked = pool(conn, fmt).values
     out = []
-    spell = _spell(fmt)
-    for key, (label, side, higher, expr) in METRICS.items():
-        if key in GAME_STATE and fmt == "Test":
-            continue
-        label = label.format(spell=spell)
-        value = conn.execute(
-            f"SELECT {expr} AS v FROM (SELECT {', '.join(f'%({c})s::float AS {c}' for c in AGG_COLS)}) t",
-            {**{c: totals[c] or 0 for c in AGG_COLS}, "spell": spell}).fetchone()["v"]
-        pct = None
-        balls = "balls_faced" if side == "bat" else "balls_bowled"
-        if key in GAME_STATE:   # only balls the model covers (no DLS games, no Hundred)
-            balls = "impact_bat_balls" if side == "bat" else "impact_bowl_balls"
-        qualified = (totals[balls] or 0) >= MIN_SAMPLE
-        if value is not None and qualified:
-            better = "<" if higher else ">"
-            pct = conn.execute(
-                f"SELECT round((100.0 * count(*) FILTER (WHERE v {better} %(x)s) / nullif(count(*), 0))::numeric, 1)"
-                f"::float AS p FROM (SELECT {expr} AS v FROM player_format_stats "
-                f"WHERE format = %(f)s AND {balls} >= {MIN_BALLS}) pool WHERE v IS NOT NULL",
-                {"x": value, "f": fmt, "spell": spell}).fetchone()["p"]
-        out.append(Metric(key=key, label=label, side=side, higher_is_better=higher,
-                          value=round(value, 2) if value is not None else None, percentile=pct,
+    for key in keys:
+        label, side, higher, _ = METRICS[key]
+        value = figures[key]
+        qualified = (totals[_balls_col(key)] or 0) >= MIN_SAMPLE
+        out.append(Metric(key=key, label=label.format(spell=spell), side=side, higher_is_better=higher,
+                          value=round(value, 2) if value is not None else None,
+                          percentile=_percentile(ranked[key], value, higher) if value is not None and qualified else None,
                           qualified=qualified))
     return out
 

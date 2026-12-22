@@ -32,14 +32,16 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
-  // One address per page: www.whatifxi.com sends visitors and crawlers to whatifxi.com.
+  // One address per page: www.whatifxi.com and the Vercel copy send visitors and crawlers
+  // to whatifxi.com. (Crawlers were walking the copy too, for nothing.) Vercel's
+  // preview builds have other addresses, so they still open for trying out a change.
   async redirects() {
-    return [{
+    return ["www\\.whatifxi\\.com", "gully11-dev\\.vercel\\.app"].map((value) => ({
       source: "/:path*",
-      has: [{ type: "host", value: "www.whatifxi.com" }],
+      has: [{ type: "host" as const, value }],
       destination: "https://whatifxi.com/:path*",
       permanent: true,
-    }];
+    }));
   },
 };
 
