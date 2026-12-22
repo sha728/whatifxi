@@ -6,9 +6,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL, type Role } from "@/lib/api";
 
-/** mega: empty squads, every recent IPL player; mini: the real 2026 auction replayed;
- * squads: no auction, the real 2026 squads straight into the season. */
+/** mega: empty squads, every recent IPL player; mini: a real auction replayed;
+ * squads: no auction, the real squads straight into the season. */
 export type Mode = "mega" | "mini" | "squads";
+
+/** Which IPL a replay or real squads come from. Rooms saved before 2027 was added have no year: 2026. */
+export type Year = 2026 | 2027;
+export const DEFAULT_YEAR: Year = 2026;
+export const REAL_AUCTIONS: Record<Year, { where: string; sold: number }> = {
+  2026: { where: "Abu Dhabi, 16 December 2025", sold: 77 },
+  2027: { where: "Goa, 16 December 2026", sold: 68 },
+};
 
 export interface PoolPlayer {
   id: string;
@@ -62,6 +70,7 @@ export interface RoomState {
   code: string;
   mode: Mode;
   mode_name: string;
+  year?: Year | null;
   phase: "lobby" | "live" | "ended";
   speed: "normal" | "fast";
   version: number;
@@ -98,6 +107,7 @@ export interface Summary {
   sold: number;
   unsold: number;
   best_value: LogEntry[];
+  year?: Year | null;
   reality?: { player: string; name: string; real_team: string; real_price: number; team: string | null; price: number | null }[];
 }
 
@@ -122,7 +132,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export interface Seat { code: string; token: string; franchise: string }
 
 export const auctionApi = {
-  create: (b: { nickname: string; teams: number; humans: number; speed: "normal" | "fast"; mode: Mode }) =>
+  create: (b: { nickname: string; teams: number; humans: number; speed: "normal" | "fast"; mode: Mode; year?: Year }) =>
     call<Seat>("/rooms", { method: "POST", body: JSON.stringify(b) }),
   join: (code: string, nickname: string, franchise?: string) =>
     call<Seat>(`/rooms/${encodeURIComponent(code)}/join`, { method: "POST", body: JSON.stringify({ nickname, franchise }) }),

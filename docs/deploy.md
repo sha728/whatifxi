@@ -73,6 +73,9 @@ waits on the API for it.
 
 ## Updating the data
 
-Run the pipeline locally, then `copy_db.ps1` again (without `-Fresh`). It replaces
-the player-data tables and leaves the app's tables (drafts, challenges, auctions,
-seasons) as they are.
+Run the pipeline locally, then `copy_db.ps1` again (without `-Fresh`). It
+compares the player-data tables on your PC and sends only the rows that changed, in
+small steps, so the site keeps working and the 1 GB plan isn't filled by a second copy.
+If Aiven drops the connection it waits and carries on; running it again after a failure
+sends whatever is left. After changing those tables' columns, add `-Replace` once. The
+app's tables (drafts, challenges, auctions, seasons) stay as they are.

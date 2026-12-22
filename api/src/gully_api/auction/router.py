@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from ..db import connection, get_conn
 from .live import ROOMS
-from .mini import build_mini, build_squads
+from .mini import DEFAULT_YEAR, build_mini, build_squads, rules_for
 from .pool import RULES, build_pool
 from .room import AuctionError, Room, room_code
 
@@ -24,7 +24,8 @@ class NewRoom(BaseModel):
     teams: int = Field(default=10, ge=2, le=10)
     humans: int = Field(default=1, ge=1, le=10)
     speed: Literal["normal", "fast"] = "normal"
-    mode: Literal["mega", "mini", "squads"] = "mega"   # squads: real 2026 squads, no auction
+    mode: Literal["mega", "mini", "squads"] = "mega"   # squads: real squads, no auction
+    year: Literal[2026, 2027] = DEFAULT_YEAR           # which IPL, for mini and squads
 
 
 class Join(BaseModel):
@@ -39,13 +40,16 @@ def create_room(req: NewRoom, conn=Depends(get_conn)) -> dict[str, Any]:
     teams = req.teams if req.mode == "mega" else 10     # mini and squads: the real ten franchises
     if req.humans > teams:
         raise HTTPException(422, "More people than franchises.")
-    replay = {"mini": build_mini, "squads": build_squads}.get(req.mode, lambda _: None)(conn)
-    pool = [] if replay else build_pool(conn, req.mode, teams)
+    if req.mode == "mega":
+        rules, replay, pool = RULES["mega"], None, build_pool(conn, "mega", teams)
+    else:
+        rules, pool = rules_for(req.mode, req.year), []
+        replay = (build_mini if req.mode == "mini" else build_squads)(conn, req.year)
     code = room_code()
     while ROOMS.get(code):
         code = room_code()
     try:
-        room = Room(code, req.mode, RULES[req.mode], pool, teams, req.humans, req.speed, host=req.nickname,
+        room = Room(code, req.mode, rules, pool, teams, req.humans, req.speed, host=req.nickname,
                     replay=replay)
     except AuctionError as e:
         raise HTTPException(422, str(e)) from e
