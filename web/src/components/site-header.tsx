@@ -10,6 +10,7 @@ import { SoundToggle } from "@/components/sound-effects";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useSteadyTransition } from "@/lib/use-steady-transition";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -37,6 +38,7 @@ export function Wordmark() {
 export function SiteHeader() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const startNav = useSteadyTransition();
   const active = (href: string) => path === href || path.startsWith(href + "/");
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
@@ -58,7 +60,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-1">
-          <Suspense><GenderSwitch className="mr-1 hidden sm:flex" /></Suspense>
+          <Suspense><GenderSwitch startNav={startNav} className="mr-1 hidden sm:flex" /></Suspense>
           <SearchTrigger collapse className="hidden w-52 sm:flex lg:w-44 xl:w-64" />
           <SoundToggle />
           <ThemeToggle />
@@ -70,7 +72,7 @@ export function SiteHeader() {
               <SheetHeader><SheetTitle className="sr-only">Menu</SheetTitle><Wordmark /></SheetHeader>
               <div className="grid gap-1 px-4">
                 <SearchTrigger className="mb-3" />
-                <Suspense><GenderSwitch className="mb-3 w-fit" onPick={() => setOpen(false)} /></Suspense>
+                <Suspense><GenderSwitch startNav={startNav} className="mb-3 w-fit" onPick={() => setOpen(false)} /></Suspense>
                 {NAV.map((n) => (
                   <Link key={n.href} href={n.href} onClick={() => setOpen(false)}
                     className={cn("border-l-2 px-3 py-2 font-mono text-sm uppercase",

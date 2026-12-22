@@ -1,7 +1,9 @@
 import logging
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from pathlib import Path
 
+import anyio
+from fastapi.concurrency import contextmanager_in_threadpool
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -10,6 +12,8 @@ from .settings import settings
 # Created on app startup and closed on shutdown. A closed psycopg pool cannot be
 # reopened, so each startup (e.g. each test client) gets a fresh one.
 _pool: ConnectionPool | None = None
+MAX_CONNECTIONS = 10
+_turns: anyio.Semaphore | None = None   # one per connection: see get_conn
 
 
 def _configure(conn) -> None:
@@ -24,12 +28,13 @@ def open_pool() -> None:
     restart under us. So: test each connection before lending it out (a dead
     one is replaced, not handed to a request), retire idle ones before the server
     would drop them, and keep the TCP link alive in between."""
-    global _pool
+    global _pool, _turns
+    _turns = anyio.Semaphore(MAX_CONNECTIONS)
     _pool = ConnectionPool(
         settings.database_url,
         open=True,
         min_size=1,
-        max_size=10,
+        max_size=MAX_CONNECTIONS,
         configure=_configure,
         check=ConnectionPool.check_connection,
         max_idle=240,
@@ -51,11 +56,16 @@ def close_pool() -> None:
         _pool = None
 
 
-def get_conn() -> Iterator:
-    """FastAPI dependency: borrow a pooled connection for one request."""
-    if _pool is None:
+async def get_conn() -> AsyncIterator:
+    """FastAPI dependency: borrow a pooled connection for one request.
+
+    Requests queue for a turn here, before taking a worker thread. Waiting inside the
+    pool would hold a thread each; a burst of requests then took every thread, and the
+    requests that had a connection couldn't get one to finish and give it back, so the
+    whole API froze until the pool's 30 s timeout."""
+    if _pool is None or _turns is None:
         raise RuntimeError("database pool not open (app startup did not run)")
-    with _pool.connection() as conn:
+    async with _turns, contextmanager_in_threadpool(_pool.connection()) as conn:
         yield conn
 
 
