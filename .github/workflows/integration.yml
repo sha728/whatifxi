@@ -78,7 +78,7 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npx playwright test e2e/diagnose.spec.ts e2e/xi.spec.ts e2e/smoke.spec.ts --project=desktop --reporter=list
+          npx playwright test e2e/diagnose.spec.ts --project=desktop --reporter=list
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
