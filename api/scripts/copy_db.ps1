@@ -6,11 +6,22 @@
 # Runs pg_dump/psql inside the local Postgres container, so nothing else needs
 # installing.
 #
-# By default only the player-data tables are replaced; the app's own tables (drafts,
-# challenges, auctions, seasons, the daily leaderboard) on the target are left alone,
-# so refreshing the data never wipes what people have played. -Fresh copies the whole
-# database instead (app tables empty), for setting up a new target.
-param([string]$Target, [string]$Ssh, [string]$Key, [switch]$Fresh)
+# By default only the player-data tables are touched, and only the rows that differ are
+# sent (copy_changes.sql). The comparing happens here, not on the target, and each table
+# goes over in small batches with a pause between them. Aiven's free plan has 1 GB of
+# storage, which also holds the database's log of recent writes: writing too much too
+# fast fills it, and Aiven then makes the database read-only for a few minutes, which
+# stops people saving drafts and auctions (2026-12-22). A dropped connection or a
+# read-only spell is waited out and the step repeated; stopping half-way is safe too, as the
+# next run sends whatever is still different. data_coverage goes last: when it changes,
+# the API drops the answers it remembers. The app's own tables (drafts, challenges,
+# auctions, seasons, the daily leaderboard) on the target are left alone, so refreshing
+# the data never wipes what people have played.
+#   -Replace  drops and rebuilds the player tables: needed once after their columns change
+#   -Fresh    copies the whole database (app tables empty), for setting up a new target
+#   -Pause    seconds between batches (default 10)
+# -Ssh always rebuilds them.
+param([string]$Target, [string]$Ssh, [string]$Key, [switch]$Replace, [switch]$Fresh, [int]$Pause = 10)
 
 # No -Target: ask for it (input hidden, never echoed), so nothing secret is typed on
 # the command line or kept in the shell history.
@@ -29,6 +40,94 @@ $playerTables = @("players", "player_format_stats", "player_season_stats", "play
                   "player_phase_form", "player_dismissals", "player_wicket_kinds", "player_venue_stats", "player_teams",
                   "player_opening", "player_matchups", "player_h2h", "player_splits", "player_portraits", "venues", "venue_format_stats",
                   "legends", "data_coverage")
+
+if (-not ($Ssh -or $Replace -or $Fresh)) {
+    # players and venues first (the others point at them), data_coverage last.
+    $middle = $playerTables | Where-Object { $_ -notin "players", "venues", "data_coverage" }
+    $order = @("players", "venues") + $middle + "data_coverage"
+    $batchRows = 4000
+
+    # The psql script for one part of the job (see copy_changes.sql).
+    function New-CopyScript([string]$Part, [string[]]$Tables) {
+        docker exec $container psql -U gully11 -d gully11 -v ON_ERROR_STOP=1 -q -At -v "tables=$($Tables -join ',')" -v "part=$Part" -f /tmp/copy/copy_changes.sql -o "/tmp/copy/$Part.sql"
+        if ($LASTEXITCODE -ne 0) { throw "preparing the copy failed" }
+    }
+    # Runs a script on the target. Every script is safe to repeat.
+    function Invoke-OnTarget([string]$Part, [string]$What) {
+        $refused = 0
+        foreach ($try in 1..20) {
+            docker exec $container psql "$Target" -v ON_ERROR_STOP=1 -q -f "/tmp/copy/$Part.sql"
+            if ($LASTEXITCODE -eq 0) { return }
+            # 3 is an error in the script itself. Unless the target is read-only just now,
+            # waiting won't cure that.
+            if ($LASTEXITCODE -eq 3) {
+                $readOnly = docker exec $container psql "$Target" -At -c "SHOW default_transaction_read_only"
+                if ($readOnly -eq "off") { $refused++ }
+                if ($refused -ge 2) { break }
+            }
+            if ($try -lt 20) {
+                Write-Host "  $What was interrupted; trying again in 30 seconds ($try of 19)..."
+                Start-Sleep -Seconds 30
+            }
+        }
+        throw "$What kept failing. What was already sent is fine to keep: run this again to send the rest. If it says a column or table doesn't exist, run it with -Replace."
+    }
+    function Get-Rows([string]$File) { [int](docker exec $container sh -c "wc -l < /tmp/copy/$File") }
+
+    docker exec $container sh -c "rm -rf /tmp/copy && mkdir /tmp/copy"
+    if ($LASTEXITCODE -ne 0) { throw "couldn't reach the local database container; is Docker running?" }
+    docker cp -q (Join-Path $PSScriptRoot "copy_changes.sql") "${container}:/tmp/copy/copy_changes.sql"
+    try {
+        Write-Host "The target now (size, read-only, running since):"
+        docker exec $container psql "$Target" -At -c "SELECT pg_size_pretty(pg_database_size(current_database())), current_setting('default_transaction_read_only'), pg_postmaster_start_time()"
+        if ($LASTEXITCODE -ne 0) { throw "couldn't connect to the target" }
+
+        Write-Host "Reading what it has..."
+        New-CopyScript "pull" $order
+        Invoke-OnTarget "pull" "Reading"
+
+        Write-Host "Comparing with the local data..."
+        New-CopyScript "diff" $order
+        # One snapshot, so what is sent is one consistent picture.
+        docker exec $container psql -U gully11 -d gully11 -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = error" -c "DROP SCHEMA IF EXISTS copy_old CASCADE" -c "CREATE SCHEMA copy_old"
+        docker exec -e "PGOPTIONS=-c default_transaction_isolation=repeatable\ read" $container psql -U gully11 -d gully11 -v ON_ERROR_STOP=1 -q -1 -f /tmp/copy/diff.sql
+        if ($LASTEXITCODE -ne 0) { throw "comparing failed" }
+
+        Write-Host "Sending what changed, slowly on purpose (the site keeps working; allow 10 to 15 minutes)..."
+        foreach ($table in $order) {
+            if ($table -eq "data_coverage") {
+                # Before the coverage: rows that are gone, children before players and venues.
+                foreach ($old in ($middle + "players" + "venues")) {
+                    $rows = Get-Rows "del_$old"
+                    if ($rows -eq 0) { continue }
+                    New-CopyScript "del" $old
+                    Invoke-OnTarget "del" "Removing from $old"
+                    Write-Host "  ${old}: $rows removed"
+                }
+            }
+            $rows = Get-Rows "put_$table"
+            if ($rows -eq 0) { continue }
+            New-CopyScript "put" $table
+            # COPY's text format is one line per row, so the file can be cut by lines.
+            $batches = docker exec $container sh -c "cd /tmp/copy && split -l $batchRows -a 4 put_$table part_ && ls part_*"
+            foreach ($batch in $batches) {
+                docker exec $container mv "/tmp/copy/$batch" /tmp/copy/batch
+                Invoke-OnTarget "put" "Sending $table"
+                if ($rows -ge $batchRows) { Start-Sleep -Seconds $Pause }
+            }
+            New-CopyScript "tidy" $table
+            Invoke-OnTarget "tidy" "Tidying $table"
+            Write-Host "  ${table}: $rows new or changed"
+        }
+    } finally {
+        docker exec $container rm -rf /tmp/copy
+        docker exec $container psql -U gully11 -d gully11 -q -c "SET client_min_messages = error" -c "DROP SCHEMA IF EXISTS copy_old CASCADE"
+    }
+    Write-Host "Done. Newest match per format on the target:"
+    docker exec $container psql "$Target" -At -c "SELECT format || '  ' || last_date FROM data_coverage ORDER BY 1"
+    return
+}
+
 if ($Fresh) {
     $appTables = docker exec $container psql -U gully11 -d gully11 -At -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public'" |
         Where-Object { $_ -and ($playerTables -notcontains $_) }
