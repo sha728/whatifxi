@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkGreatsInSpin, fillXI, pickedCount, pickOne, playSeries, spin, startDraft } from "./helpers";
+import { checkGreatsInSpin, content, fillXI, pickedCount, pickOne, playSeries, spin, startDraft } from "./helpers";
 
 test.describe("XI Builder", () => {
   test("draft an XI, play the series, open the share link", async ({ page, browser }) => {
@@ -41,8 +41,8 @@ test.describe("XI Builder", () => {
     while (taken < 4 && (await pickOne(page))) taken++;
     if (taken === 4) {
       // A fifth from the same spin is refused.
-      await expect(page.locator("table button:enabled", { hasText: /^Pick$/ })).toHaveCount(0);
-      await expect(page.locator("table button[title='4 from this spin already']").first()).toBeVisible();
+      await expect(content(page).locator("table button:enabled", { hasText: /^Pick$/ })).toHaveCount(0);
+      await expect(content(page).locator("table button[title='4 from this spin already']").first()).toBeVisible();
     }
 
     await page.reload();
@@ -69,7 +69,7 @@ test.describe("XI Builder", () => {
           expect(r.status()).toBe(422);
           // And the page shows them greyed out, with no Pick button.
           await page.goto(`/xi/d/${draft.id}`);
-          const row = page.locator("tbody tr", { hasText: great.name });
+          const row = content(page).locator("tbody tr", { hasText: great.name });
           await expect(row.getByText("In the Greats XI")).toBeVisible();
           await expect(row.getByRole("button")).toBeDisabled();
           return;
@@ -93,6 +93,6 @@ test.describe("XI Builder", () => {
     const second = await playSeries(page);
     expect(page.url()).toContain(`vs=${first}`);
     await page.goto(`/xi/c/${second}?vs=${first}`);
-    await expect(page.getByText("The XI you were chasing")).toBeVisible();
+    await expect(content(page).getByText("The XI you were chasing")).toBeVisible();
   });
 });
