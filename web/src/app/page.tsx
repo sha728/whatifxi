@@ -61,7 +61,7 @@ const HOW = [
   { kicker: "Auction", title: "Outbid the room", art: "auction", href: "/auction", cta: "Host an auction",
     line: "A squad against friends, bots or both, on real IPL rules.",
     steps: [
-      "Host a mega auction or the 2026 replay. Friends join by code.",
+      "Host a mega auction, or replay the real 2026 or 2027 one. Friends join by code.",
       "Bid live for 18 to 25 players, eight overseas at most.",
       "Take your squad into a full season.",
     ] },

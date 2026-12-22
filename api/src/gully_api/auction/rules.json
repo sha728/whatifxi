@@ -1,5 +1,5 @@
 {
-  "_comment": "Auction rules per mode: never hard-coded. Money in lakh (100 lakh = 1 crore). Sources: IPL Player Regulations 2025-27 (purse, squad, overseas) and the published increment slabs (5 lakh up to 1 cr, 10 to 2 cr, 20 to 5 cr, 25 above). Mini (IPL 2026 auction): Rs 125 cr cap, overseas fee capped at Rs 18 cr (bids can go higher; the excess isn't paid by the team). Squads: no auction; the ten franchises with their real IPL 2026 squads (retained plus bought), straight into the season.",
+  "_comment": "Auction rules per mode: never hard-coded. Money in lakh (100 lakh = 1 crore). Sources: IPL Player Regulations 2025-27 (purse, squad, overseas) and the published increment slabs (5 lakh up to 1 cr, 10 to 2 cr, 20 to 5 cr, 25 above). Mini (a real auction replayed): the cap for each year is under years, overseas fee capped at Rs 18 cr (bids can go higher; the excess isn't paid by the team). Squads: no auction; the ten franchises with their real squads (retained plus bought), straight into the season.",
   "mega": {
     "name": "Mega auction",
     "purse_lakh": 12000,
@@ -156,6 +156,14 @@
         "accelerated_open": 5,
         "accelerated_bid": 4
       }
+    }
+  },
+  "years": {
+    "2026": {
+      "purse_lakh": 12500
+    },
+    "2027": {
+      "purse_lakh": 13000
     }
   }
 }

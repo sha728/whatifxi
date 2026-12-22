@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("names", help="Fetch full names + Wikipedia titles from Wikidata")
     sub.add_parser("portraits", help="Player photos from Wikimedia Commons (free licences only), with credits")
     sub.add_parser("auction2026", help="IPL 2026 auction + retentions from Wikipedia (mini mode)")
+    sub.add_parser("auction2027", help="The same for the IPL 2027 auction")
     sub.add_parser("auction-history", help="Who was sold for how much at the 2024 and 2025 auctions (Wikipedia)")
     sub.add_parser("captains", help="Captaincy records from Wikipedia (Test/ODI/T20I/IPL)")
     sub.add_parser("styles", help="Batting hand + bowling style from Wikipedia infoboxes (needs a build)")
@@ -74,12 +75,12 @@ def main(argv: list[str] | None = None) -> None:
             print(f"  not matched to a player id ({len(res['missing'])}): {res['missing']}")
         return
 
-    if args.cmd == "auction2026":
+    if args.cmd in ("auction2026", "auction2027"):
         from collections import Counter
-        from .auction_wiki import AUCTION_CSV, RETAINED_CSV, build as build_auction
-        res = build_auction()
-        print(f"{len(res['retained'])} retained -> {RETAINED_CSV}")
-        print(f"{len(res['sold'])} sold -> {AUCTION_CSV} (revision {res['revid']})")
+        from .auction_wiki import build as build_auction
+        res = build_auction(int(args.cmd[-4:]))
+        print(f"{len(res['retained'])} retained -> {res['retained_csv']}")
+        print(f"{len(res['sold'])} sold -> {res['auction_csv']} (revision {res['revid']})")
         print("  per team retained:", dict(Counter(r["team"] for r in res["retained"])))
         print("  per team bought:", dict(Counter(r["team"] for r in res["sold"])))
         if res["missing"]:

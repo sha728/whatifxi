@@ -87,6 +87,16 @@ then a close spelling or Cricsheet initials when exactly one player fits: 170 of
 173 retained and 63 of 77 sold; the rest are uncapped domestic players with no
 ball-by-ball record.
 
+**IPL 2027 (Goa, 16 December 2026)** is there as an option next to 2026, which stays the
+default (`year` when creating a room). `gully-pipeline auction2027` reads the matching page:
+181 retained players and 68 sold, purse cap ₹130 cr, stats up to the 2026/27 season. The
+page's sales tables (revision 1392381903) disagreed with its own team totals, so three rows
+come from Wisden's list and say so: Siddharth Joon (LSG, ₹19.75 cr), Nahid Rana (RR) and
+Yash Rathod (GT, missing from the page; his lot number isn't known, so he comes up last).
+With them, every team's count matches and the total is the ₹223.25 cr the IPL gives.
+
+For 2026:
+
 - All ten franchises, with their retained squads; purse = ₹125 cr minus the retained
   salaries listed on Wikipedia (MI ₹2.75 cr ... KKR ₹70.3 cr). These may differ by a
   few crore from figures reported elsewhere; the page lists no purses itself.

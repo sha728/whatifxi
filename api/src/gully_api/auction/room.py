@@ -450,6 +450,7 @@ class Room:
         lot = self.lot
         out = {
             "code": self.code, "mode": self.mode, "mode_name": self.rules.get("name", self.mode),
+            "year": self.rules.get("year"),          # which IPL a replay or real squads are from
             "phase": self.phase, "speed": self.speed,
             "version": self.version, "accelerated": self.accelerated,
             "presented": self.presented, "total": self.total_lots,
@@ -493,7 +494,8 @@ class Room:
             "best_value": value,
         }
         if self.real:
-            # Mini mode: every lot next to what really happened in Abu Dhabi.
+            # Mini mode: every lot next to what really happened.
+            out["year"] = self.rules.get("year")
             final = {}
             for e in self.log:
                 final[e["player"]] = e

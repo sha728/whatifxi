@@ -12,6 +12,7 @@ import { ROLE_LABEL, type Role } from "@/lib/api";
 import {
   auctionApi, loadSeat, money, ROLE_ORDER, saveSeat, useRoom,
   type FranchiseView, type PoolPlayer, type RoomState, type Summary,
+  DEFAULT_YEAR, REAL_AUCTIONS, type Year,
 } from "@/lib/auction";
 import { music } from "@/lib/music";
 import { gavel, paddle } from "@/lib/stadium";
@@ -205,7 +206,7 @@ function Lobby({ s, send, error, onJoin }: { s: RoomState; send: (m: object) => 
         </section>
       </div>
 
-      {squads && shown && <SquadSheet f={shown} players={s.players} you={shown.id === s.you}
+      {squads && shown && <SquadSheet f={shown} year={s.year ?? DEFAULT_YEAR} players={s.players} you={shown.id === s.you}
         take={!shown.owner && (seated || canJoin) ? () => (seated ? send({ type: "choose", franchise: shown.id }) : join(shown.id)) : null} />}
     </div>
   );
@@ -213,15 +214,15 @@ function Lobby({ s, send, error, onJoin }: { s: RoomState; send: (m: object) => 
 
 /** A real squad laid out as a team sheet, by role: who's overseas, who keeps wicket,
  * and recent T20 form, so you can choose which side to run. */
-function SquadSheet({ f, players, you, take }: {
-  f: FranchiseView; players: Record<string, PoolPlayer>; you: boolean; take: (() => void) | null;
+function SquadSheet({ f, year, players, you, take }: {
+  f: FranchiseView; year: Year; players: Record<string, PoolPlayer>; you: boolean; take: (() => void) | null;
 }) {
   const squad = f.squad.map((x) => ({ ...x, p: players[x.id] })).filter((x) => x.p);
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="label">Squad · IPL 2026</div>
+          <div className="label">Squad · IPL {year}</div>
           <h2 className="mt-1 font-display text-3xl font-black uppercase">
             {f.name}{you && <span className="ml-3 align-middle font-mono text-xs text-signal normal-case">your team</span>}
           </h2>
@@ -548,7 +549,7 @@ function Ended({ code, summary, you, min = 18 }: { code: string; summary: Summar
         <p className="mt-2 font-mono text-[11px] text-muted-foreground">Every squad plays an IPL season on the match engine: set your XI, then watch your matches ball by ball.</p>
       </div>
 
-      {summary.reality && <Reality rows={summary.reality} you={you} />}
+      {summary.reality && <Reality rows={summary.reality} year={summary.year ?? DEFAULT_YEAR} you={you} />}
 
       {summary.best_value.length > 0 && (
         <section className="space-y-2">
@@ -573,7 +574,7 @@ function Ended({ code, summary, you, min = 18 }: { code: string; summary: Summar
   );
 }
 
-function Reality({ rows, you }: { rows: NonNullable<Summary["reality"]>; you: string | null }) {
+function Reality({ rows, year, you }: { rows: NonNullable<Summary["reality"]>; year: Year; you: string | null }) {
   const [onlyMine, setOnlyMine] = useState(false);
   const shown = rows.filter((r) => !onlyMine || r.team === you || r.real_team === you);
   const same = rows.filter((r) => r.team === r.real_team).length;
@@ -581,7 +582,7 @@ function Reality({ rows, you }: { rows: NonNullable<Summary["reality"]>; you: st
     <section className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <div className="label">What really happened · Abu Dhabi, 16 December 2025</div>
+          <div className="label">What really happened · {REAL_AUCTIONS[year].where}</div>
           <p className="mt-1 text-sm text-muted-foreground">{same} of {rows.length} players went to the same franchise as in the real auction.</p>
         </div>
         {you && (

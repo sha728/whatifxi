@@ -1,16 +1,17 @@
-"""The IPL 2026 auction from Wikipedia, for the auction game's mini mode.
+"""The IPL 2026 and 2027 auctions from Wikipedia, for the auction game's mini mode.
 
-Source: "List of 2026 Indian Premier League personnel changes" on English
+Source: "List of <year> Indian Premier League personnel changes" on English
 Wikipedia (CC BY-SA 4.0). Two tables come out, each row stamped with the page
 revision it was read from:
 
-* ``ipl2026_retained.csv``: every franchise's retained squad with salaries;
-* ``ipl2026_auction.csv``: every player sold at the auction, by registration
+* ``ipl<year>_retained.csv``: every franchise's retained squad with salaries;
+* ``ipl<year>_auction.csv``: every player sold at the auction, by registration
   number (the order they came up), with set, base price, buyer and price.
 
 Players are matched to our ids by Wikipedia article (Wikidata gives each player's
 title), then by full name and country. Unmatched players are kept with an empty
-id and listed by the command, so they can be checked by hand.
+id and listed by the command, so they can be checked by hand. Where the page is wrong,
+``FIXES`` corrects it from a second source, which the row then names instead.
 """
 
 from __future__ import annotations
@@ -26,10 +27,27 @@ import mwparserfromhell as mwp
 from .legends import fetch_wikitext
 from .paths import DB_PATH, PIPELINE_ROOT
 
-PAGE = "List of 2026 Indian Premier League personnel changes"
 OUT_DIR = PIPELINE_ROOT.parent / "api" / "src" / "gully_api" / "auction" / "data"
-RETAINED_CSV = OUT_DIR / "ipl2026_retained.csv"
-AUCTION_CSV = OUT_DIR / "ipl2026_auction.csv"
+
+# Wikipedia's 2027 page (revision 1392381903) disagrees with its own team totals: three
+# sales are wrong or missing. Wisden's list matches the totals.
+_WISDEN_2027 = ("https://www.wisden.com/series/ipl-2027/cricket-news/"
+                "ipl-2027-auction-full-list-players-sold-final-bid-price")
+FIXES: dict[int, dict[str, dict]] = {2027: {
+    "Siddharth Joon": {"team": "LSG", "price_lakh": 1975, "source": _WISDEN_2027},   # page: MI, 30 lakh
+    "Nahid Rana": {"team": "RR", "source": _WISDEN_2027},                            # page: LSG
+    "Richard Gleeson": {"role": "BOWL"},                                             # page: batter
+}}
+# Sold, but not on the page. No lot number is published with the list, so he comes up last.
+ADDED: dict[int, list[dict]] = {2027: [
+    {"no": 999, "set": "ACC", "name": "Yash Rathod", "article": "Yash Rathod", "country": "India", "role": "BAT",
+     "capped": False, "base_lakh": 30, "team": "GT", "price_lakh": 30, "prev_team": None, "source": _WISDEN_2027},
+]}
+
+
+def csv_paths(year: int) -> tuple[Path, Path]:
+    """(retained, sold) files for an auction."""
+    return OUT_DIR / f"ipl{year}_retained.csv", OUT_DIR / f"ipl{year}_auction.csv"
 
 TEAMS = {
     "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Gujarat Titans": "GT",
@@ -118,7 +136,7 @@ def parse(wikitext: str) -> tuple[list[dict], list[dict]]:
         if team:                                                  # a retained squad
             for row in rows:
                 c = _cells(row)
-                if len(c) < 4 or not (who := _person(c[1])):
+                if len(c) < 4 or not (who := _person(c[1]) or (_link_person(c[1]) if c[1].filter_wikilinks() else None)):
                     continue
                 retained.append({"team": team, **who, "country": _country(c[2]), "salary_lakh": _lakh(c[3])})
             continue
@@ -237,7 +255,7 @@ def _write(path: Path, rows: list[dict], cols: list[str], revid: int) -> None:
         w = csv.DictWriter(f, fieldnames=cols + ["source"], extrasaction="ignore")
         w.writeheader()
         for r in rows:
-            w.writerow({**r, "source": f"https://en.wikipedia.org/w/index.php?oldid={revid}"})
+            w.writerow({"source": f"https://en.wikipedia.org/w/index.php?oldid={revid}", **r})
 
 
 HISTORY_CSV = OUT_DIR / "ipl_auction_history.csv"
@@ -263,11 +281,26 @@ def build_history() -> dict:
     return {"rows": rows, "missing": [r["name"] for r in rows if not r["player_id"]]}
 
 
-def build() -> dict:
-    page = fetch_wikitext([PAGE])[PAGE]
+def correct(year: int, sold: list[dict]) -> list[dict]:
+    """The page's sales with ``FIXES`` and ``ADDED`` applied. A fix for a player who isn't
+    there means the page has changed, so it stops rather than quietly doing nothing."""
+    fixes = FIXES.get(year, {})
+    if gone := set(fixes) - {r["name"] for r in sold}:
+        raise ValueError(f"{year}: no sale to correct for {sorted(gone)}; check FIXES against the page")
+    listed = {r["name"] for r in sold}
+    return ([{**r, **fixes.get(r["name"], {})} for r in sold]
+            + [dict(r) for r in ADDED.get(year, []) if r["name"] not in listed])
+
+
+def build(year: int = 2026) -> dict:
+    title = f"List of {year} Indian Premier League personnel changes"
+    page = fetch_wikitext([title])[title]
     retained, sold = parse(page["wikitext"])
+    sold = correct(year, sold)
+    retained_csv, auction_csv = csv_paths(year)
     missing = match(retained) + match(sold)
-    _write(RETAINED_CSV, retained, ["team", "name", "country", "salary_lakh", "player_id"], page["revid"])
-    _write(AUCTION_CSV, sold, ["no", "set", "name", "country", "role", "capped", "base_lakh", "team",
+    _write(retained_csv, retained, ["team", "name", "country", "salary_lakh", "player_id"], page["revid"])
+    _write(auction_csv, sold, ["no", "set", "name", "country", "role", "capped", "base_lakh", "team",
                                "price_lakh", "prev_team", "player_id"], page["revid"])
-    return {"retained": retained, "sold": sold, "missing": missing, "revid": page["revid"]}
+    return {"retained": retained, "sold": sold, "missing": missing, "revid": page["revid"],
+            "retained_csv": retained_csv, "auction_csv": auction_csv}

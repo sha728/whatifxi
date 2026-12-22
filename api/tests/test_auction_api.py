@@ -122,19 +122,48 @@ def test_mini_room_replays_the_2026_auction(client):
     r = client.post(f"{A}/rooms", json={"nickname": "Me", "mode": "mini", "teams": 3, "humans": 1})
     assert r.status_code == 200, r.text
     state = client.get(f"{A}/rooms/{r.json()['code']}").json()
-    assert len(state["franchises"]) == 10 and state["mode_name"] == "IPL 2026 auction"
+    assert len(state["franchises"]) == 10 and state["mode_name"] == "IPL 2026 auction" and state["year"] == 2026
     assert "2520" not in str(state)                                    # no spoilers
+
+
+def test_the_2027_auction_is_an_option(client):
+    from gully_api import db
+    from gully_api.auction.mini import build_mini, build_squads, rules_for
+    with db._pool.connection() as conn:
+        m, squads = build_mini(conn, 2027), build_squads(conn, 2027)
+    assert len(m["lots"]) == len(m["real"]) == 68 and m["lots"][-1][0] == "ACC"
+    assert sum(len(s) for s in m["squads"].values()) == 181
+    everyone = [e for _, e in m["lots"]] + list(m["players"].values())
+    assert not any((e["last_ipl"] or "") >= "2026/27" for e in everyone)
+    # The three sales Wikipedia's tables had wrong or left out.
+    real = {e["name"]: m["real"][e["id"]] for _, e in m["lots"]}
+    assert real["Siddharth Joon"] == {"team": "LSG", "price": 1975}
+    assert real["Nahid Rana"] == {"team": "RR", "price": 1500}
+    assert real["Yash Rathod"] == {"team": "GT", "price": 30}
+    assert sum(r["price"] for r in real.values()) == 22325            # the IPL's own total: 223.25 cr
+    rules = rules_for("squads", 2027)
+    assert rules["purse_lakh"] == 13000
+    for fid, squad in squads["squads"].items():
+        assert rules["squad_min"] <= len(squad) <= rules["squad_max"], fid
+        assert sum(squads["players"][s["id"]]["overseas"] for s in squad) <= rules["overseas_max"], fid
+        assert squads["purse"][fid] >= 0, fid
+
+    for mode, name in (("mini", "IPL 2027 auction"), ("squads", "IPL 2027 squads")):
+        r = client.post(f"{A}/rooms", json={"nickname": "Me", "mode": mode, "year": 2027})
+        assert r.status_code == 200, r.text
+        state = client.get(f"{A}/rooms/{r.json()['code']}").json()
+        assert state["mode_name"] == name and state["year"] == 2027
+    assert client.post(f"{A}/rooms", json={"nickname": "Me", "mode": "mini", "year": 2025}).status_code == 422
 
 
 def test_taking_a_team_in_the_replay_takes_its_real_squad(client):
     """Taking RCB gives you RCB's retained players and purse, not your old team's."""
     from gully_api import db
-    from gully_api.auction.mini import build_mini
-    from gully_api.auction.pool import RULES
+    from gully_api.auction.mini import build_mini, rules_for
     from gully_api.auction.room import Room
     with db._pool.connection() as conn:
         m = build_mini(conn)
-    r = Room("SWAPAA", "mini", RULES["mini"], [], 10, 1, seed=3, replay=m)
+    r = Room("SWAPAA", "mini", rules_for("mini"), [], 10, 1, seed=3, replay=m)
     start = r.by_token(r.host_token)
     target = "RCB" if start.id != "RCB" else "CSK"
     you = r.choose(start, target)
@@ -148,12 +177,11 @@ def test_squads_room_skips_the_auction(client):
     """Squads mode: the real 2026 squads, friends pick teams, start goes straight to the season."""
     import time
     from gully_api import db
-    from gully_api.auction.mini import build_squads
-    from gully_api.auction.pool import RULES
+    from gully_api.auction.mini import build_squads, rules_for
     with db._pool.connection() as conn:
         m = build_squads(conn)
     assert m["lots"] == [] and sum(len(s) for s in m["squads"].values()) == 173 + 77
-    rules = RULES["squads"]
+    rules = rules_for("squads")
     for fid, squad in m["squads"].items():
         assert rules["squad_min"] <= len(squad) <= rules["squad_max"], fid
         assert sum(m["players"][s["id"]]["overseas"] for s in squad) <= rules["overseas_max"], fid

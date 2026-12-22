@@ -144,3 +144,22 @@ def test_parse_2024_table_including_accelerated_rows_without_a_set_number():
         (2, "BA1", "Travis Head", "BAT", 200, 680, "SRH"),
         (78, "ACC", "Sherfane Rutherford", "BAT", 150, 150, "KKR"),
     ]
+
+
+def test_a_retained_player_may_be_a_plain_link():
+    page = PAGE.replace("{{sortname|Anukul|Roy}}", "[[Jack Edwards (cricketer, born 2000)|Jack Edwards]]")
+    retained, _ = parse(page)
+    assert ("Jack Edwards", "Jack Edwards (cricketer, born 2000)") in {(r["name"], r["article"]) for r in retained}
+
+
+def test_corrections_apply_and_stop_when_the_page_has_changed():
+    import pytest
+    from gully_pipeline.auction_wiki import correct
+    page = [{"no": n, "name": x, "team": "MI", "price_lakh": 30} for n, x in
+            enumerate(["Siddharth Joon", "Nahid Rana", "Richard Gleeson", "Rahul Kumar"])]
+    fixed = {r["name"]: r for r in correct(2027, page)}
+    assert (fixed["Siddharth Joon"]["team"], fixed["Siddharth Joon"]["price_lakh"]) == ("LSG", 1975)
+    assert fixed["Rahul Kumar"]["team"] == "MI" and fixed["Yash Rathod"]["team"] == "GT"
+    assert correct(2026, page) == page
+    with pytest.raises(ValueError, match="Nahid Rana"):
+        correct(2027, page[:1] + page[2:])
