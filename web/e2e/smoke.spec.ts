@@ -36,8 +36,11 @@ test("the Men / Women switch flips the players list and stays on", async ({ page
   await expect(page.getByText(/men's players/i).first()).toBeVisible();
   // On a phone the switch lives in the menu.
   if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Women" }).last().click();
-  await page.waitForURL(/g=w/);
+  // A click that lands before the switch has hydrated does nothing, so try again until it takes.
+  await expect(async () => {
+    await page.getByRole("radio", { name: "Women" }).last().click();
+    await page.waitForURL(/g=w/, { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByText(/women's players/i).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Ellyse Perry" })).toBeVisible();
   // The choice is remembered on the next visit, without ?g= in the link.

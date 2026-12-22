@@ -52,6 +52,22 @@ def test_latest_snapshot_picks_newest_data_release(monkeypatch):
         download.latest_snapshot("o/r")
 
 
+
+def test_latest_snapshot_sends_github_token_when_set(monkeypatch):
+    seen = []
+    releases = [{"tag_name": "data-2026-11-19", "assets": []}]
+
+    def fake_get(url, **kw):
+        seen.append(kw["headers"].get("Authorization"))
+        return httpx.Response(200, json=releases, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(download.httpx, "get", fake_get)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    download.latest_snapshot("o/r")
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    download.latest_snapshot("o/r")
+    assert seen == [None, "Bearer t0ken"]
+
 def test_register_header_checked(tmp_path, monkeypatch):
     _patch(monkeypatch, b"identifier,name,unique_name\n", ctype="text/csv")
     assert download.download_register(tmp_path).exists()
