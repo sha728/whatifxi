@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // Every top-level page loads, has its heading, logs no errors, and fits the screen
 // (this file also runs on a phone-sized viewport).
-const PAGES = ["/", "/players", "/compare", "/venues", "/xi", "/xi/leaderboard", "/auction"];
+const PAGES = ["/", "/players", "/compare", "/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88", "/venues", "/xi", "/xi/leaderboard", "/auction"];
 
 for (const path of PAGES) {
   test(`${path} loads cleanly`, async ({ page }) => {
@@ -23,6 +23,23 @@ for (const path of PAGES) {
     expect(errors).toEqual([]);
   });
 }
+
+test("a pair has one address for search engines, in <head>", async ({ request }) => {
+  const own = "/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88";
+  const views = [own, `${own}?format=IPL`, "/compare/virat-kohli-vs-steve-smith-ba607b88-30a45b23", "/compare?a=ba607b88&b=30a45b23&format=Test"];
+  for (const path of views) {
+    const head = (await (await request.get(path)).text()).split("</head>")[0];
+    expect(head, path).toMatch(new RegExp(`rel="canonical" href="[^"]*${own}"`));
+    expect(head, path).toMatch(/<title>[^<]*Virat Kohli[^<]*<\/title>/);
+  }
+  // Every shared format's totals are on that one page, whichever format it opens on.
+  const ownHtml = await (await request.get(own)).text();
+  for (const figure of ["Career in every format", "9,230", "15,073"]) expect(ownHtml).toContain(figure);
+  // Unknown pairs: the loading screen has already gone out as a 200, so noindex says it.
+  for (const path of ["/compare/nobody-vs-no-one-00000000-00000001", "/compare/nonsense"]) {
+    expect(await (await request.get(path)).text(), path).toContain('<meta name="robots" content="noindex"/>');
+  }
+});
 
 test("search a player and open their page", async ({ page }) => {
   await page.goto("/players?q=Kohli");

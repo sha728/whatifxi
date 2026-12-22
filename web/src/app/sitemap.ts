@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { api } from "@/lib/api";
+import { canonicalPair, type Pair } from "@/lib/pairs";
 import { SITE_URL } from "@/lib/site";
 
 // Built when it's asked for, not at build time: the player and ground list comes from the
@@ -7,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 // time out (Dec 14). The API answer itself is cached for an hour (lib/api.ts).
 export const dynamic = "force-dynamic";
 
-type Listing = { players: { id: string; last_year: number | null }[]; venues: string[] };
+type Listing = { players: { id: string; last_year: number | null }[]; venues: string[]; comparisons?: Pair[] };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Next writes <loc> as given, without escaping: a bare "&" in a query string makes
@@ -34,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]),
   ];
   // Players with ten or more matches (thinner pages stay reachable, just not put
-  // forward) and every ground. If the API is asleep, the fixed pages still go out.
+  // forward), every ground and the comparisons people look for. If the API is asleep, the fixed pages still go out.
   // A crawler gives up on a slow sitemap, so a sleeping API gets 40 s, then the fixed pages go out alone.
   const list = await Promise.race([
     api<Listing>("/sitemap").catch(() => null),
@@ -44,6 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const year = new Date().getFullYear();
   return [
     ...pages,
+    ...(list.comparisons ?? []).map(({ a, b }) => ({ url: url(canonicalPair(a, b)), changeFrequency: "weekly" as const, priority: 0.7 })),
     ...list.players.map((p) => ({
       url: url(`/players/${p.id}`),
       changeFrequency: (p.last_year && p.last_year >= year - 1 ? "weekly" : "yearly") as "weekly" | "yearly",

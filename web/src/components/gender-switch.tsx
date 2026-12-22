@@ -12,8 +12,8 @@ const setCookie = (g: Gender) => {
 };
 // Pages whose lists follow the switch: flipping it reloads them on the other side.
 const FOLLOWS = ["/players", "/venues", "/compare"];
-// A single player's or ground's page: flipping it goes to that side's list.
-const SUBJECT = ["/players/", "/venues/"];
+// A single player's, ground's or pair's page: flipping it goes to that side's list.
+const SUBJECT = ["/players/", "/venues/", "/compare/"];
 // Men's only for now: the switch shows Men and Women can't be picked.
 const MEN_ONLY = ["/xi", "/auction"];
 const SIDE_EVENT = "gully:side";
@@ -60,7 +60,7 @@ export function GenderSwitch({ className, onPick }: { className?: string; onPick
     const q = `?g=${g === "female" ? "w" : "m"}`;
     // Formats differ between the two, so the old format and players don't carry over.
     if (FOLLOWS.includes(path)) router.push(path + q);
-    else if (SUBJECT.some((s) => path.startsWith(s))) router.push(path.startsWith("/venues/") ? "/venues" + q : "/players" + q);
+    else if (SUBJECT.some((s) => path.startsWith(s))) router.push(`/${path.split("/")[1]}${q}`);
     // The home page: stay put, but redraw its scoreboard for the new side.
     else if (path === "/") router.refresh();
     // Anywhere else: stay put; search now looks on the new side.

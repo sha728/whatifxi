@@ -34,6 +34,12 @@
         "process.env.NEXT_DIST_DIR='.next-prod';process.chdir('web');process.argv=[process.argv[0],'next','start','-p','3002'];require(require('path').resolve('node_modules/next/dist/bin/next'))"
       ],
       "port": 3002
+    },
+    {
+      "name": "portfolio",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5050", "--directory", "D:/Portfolio"],
+      "port": 5050
     }
   ]
 }

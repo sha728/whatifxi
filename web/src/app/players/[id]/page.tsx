@@ -1,3 +1,4 @@
+import { PopularPairs } from "@/components/compare/popular-pairs";
 import { PageSide } from "@/components/gender-switch";
 import { RankList, SplitsPanel } from "@/components/splits";
 import { ScalesIcon } from "@phosphor-icons/react/ssr";
@@ -206,13 +207,13 @@ export default async function PlayerPage({ params, searchParams }: Props) {
           }
           actions={format && (
             <Button asChild variant="outline" size="lg">
-              <Link href={`/compare?a=${player.id}&format=${format}`}><ScalesIcon />Compare</Link>
+              <Link href={`/compare?a=${player.id}&format=${format}`} rel="nofollow"><ScalesIcon />Compare</Link>
             </Button>
           )}
           className="mb-0"
         />
         {available.length > 0 && (
-          <FormatTabs formats={available} active={format} hrefFor={(f) => `/players/${player.id}?format=${f}`} className="mt-6" />
+          <FormatTabs formats={available} active={format} hrefFor={(f) => `/players/${player.id}${f === mainFormat(prof.formats) ? "" : `?format=${f}`}`} className="mt-6" />
         )}
       </div>
 
@@ -397,6 +398,7 @@ export default async function PlayerPage({ params, searchParams }: Props) {
       )}
 
       <Career formats={prof.formats} active={format} n={no} />
+      <PopularPairs title={`Compare ${displayName(player)}`} player={player.id} />
       <ReportIssue page={`/players/${player.id}${format ? `?format=${format}` : ""}`} />
     </div>
   );

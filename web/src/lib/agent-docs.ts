@@ -54,12 +54,12 @@ export function llmsTxt(): string {
       "Names from Wikidata (CC0), player details from Wikipedia (CC BY-SA 4.0). A few older internationals " +
       "are missing, so some career totals sit below the official ones.",
     "",
-    "Player pages live at /players/{id} and grounds at /venues/{id}; the full list is in the sitemap.",
+    "Player pages live at /players/{id} and grounds at /venues/{id}; two players compared at /compare/{name}-vs-{name}-{id}-{id}; the full list is in the sitemap.",
     "",
     ...SECTIONS.flatMap((s) => [`## ${s.title}`, "", list(s.links), ""]),
     "## Optional",
     "",
-    `- [Sitemap](${u("/sitemap.xml")}): every player and ground page`,
+    `- [Sitemap](${u("/sitemap.xml")}): every player and ground page, and popular comparisons`,
     `- [Source code](${REPO_URL}): the site, API and data pipeline`,
     "",
   ].join("\n");
