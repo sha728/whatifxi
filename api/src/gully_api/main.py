@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 import logging
 
 import psycopg
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -44,19 +44,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.middleware("http")
-async def retry_on_lost_database(request: Request, call_next):
-    """A read that fails because the database connection dropped (the hosted
-    database waking from sleep) is tried once more on a fresh connection. Writes
-    aren't retried: they might have half-happened."""
-    try:
-        return await call_next(request)
-    except psycopg.OperationalError as e:
-        if request.method not in ("GET", "HEAD"):
-            raise
-        logging.getLogger(__name__).warning("database connection lost, retrying %s: %s", request.url.path, e)
+class RetryOnLostDatabase:
+    """A read that fails because the database connection dropped is tried once more on
+    fresh connections. Writes aren't retried: they might have half-happened. Plain ASGI,
+    because an @app.middleware("http") function can't run the same request twice."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] not in ("GET", "HEAD"):
+            return await self.app(scope, receive, send)
+        started = False
+
+        async def sending(message):
+            nonlocal started
+            started = True
+            await send(message)
+
+        try:
+            return await self.app(dict(scope), receive, sending)   # a copy: routing writes to it
+        except psycopg.OperationalError as e:
+            if started:
+                raise
+            logging.getLogger(__name__).warning("database connection lost, retrying %s: %s", scope["path"], e)
         await run_in_threadpool(check_pool)
-        return await call_next(request)
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(RetryOnLostDatabase)
 
 
 v1 = APIRouter(prefix="/api/v1")
