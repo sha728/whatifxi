@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { API_URL } from "../playwright.config";
 
 // Every top-level page loads, has its heading, logs no errors, and fits the screen
 // (this file also runs on a phone-sized viewport).
@@ -34,7 +35,14 @@ test("a pair has one address for search engines, in <head>", async ({ request })
   }
   // Every shared format's totals are on that one page, whichever format it opens on.
   const ownHtml = await (await request.get(own)).text();
-  for (const figure of ["Career in every format", "9,230", "15,073"]) expect(ownHtml).toContain(figure);
+  expect(ownHtml).toContain("Career in every format");
+  // Kohli's runs, asked of the API because every data load moves them.
+  const kohli: { formats: { format: string; runs: number }[] } = await (await request.get(`${API_URL}/players/ba607b88`)).json();
+  for (const format of ["Test", "ODI"]) {
+    const runs = kohli.formats.find((f) => f.format === format)?.runs;
+    expect(runs, `${format} runs from the API`).toBeGreaterThan(5000);
+    expect(ownHtml, `${format} runs on the page`).toContain(`>${runs!.toLocaleString("en-IN")}<`);
+  }
   // Unknown pairs: the loading screen has already gone out as a 200, so noindex says it.
   for (const path of ["/compare/nobody-vs-no-one-00000000-00000001", "/compare/nonsense"]) {
     expect(await (await request.get(path)).text(), path).toContain('<meta name="robots" content="noindex"/>');

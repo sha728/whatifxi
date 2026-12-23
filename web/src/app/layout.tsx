@@ -2,7 +2,9 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
+import { Suspense } from "react";
 import { InstallApp } from "@/components/install-app";
+import { NavigationNudge } from "@/components/navigation-nudge";
 import { SearchPaletteProvider } from "@/components/search-palette";
 import { SiteHeader, Wordmark } from "@/components/site-header";
 import { SoundEffects } from "@/components/sound-effects";
@@ -78,6 +80,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <StadiumBackdrop />
         <SoundEffects />
         <WebMcpTools />
+        <Suspense><NavigationNudge /></Suspense>
         <TooltipProvider delayDuration={150}>
           <SearchPaletteProvider>
             <SiteHeader />

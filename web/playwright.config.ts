@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
 //   npm run e2e -- --ui    the same, in Playwright's UI
 const API_PORT = 8010;
 const WEB_PORT = 3010;
-const API_URL = `http://127.0.0.1:${API_PORT}/api/v1`;
+export const API_URL = `http://127.0.0.1:${API_PORT}/api/v1`;
 
 export default defineConfig({
   testDir: "e2e",

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type TransitionStartFunction } from "react";
 import { cookieGender } from "@/components/search-palette";
 import { FORMATS, genderOf, type Format, type Gender } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -27,8 +27,11 @@ export function PageSide({ gender }: { gender: Gender }) {
   return null;
 }
 
-/** Men / Women: flips the stats pages. A ?g= or ?format= in a link wins and is remembered. */
-export function GenderSwitch({ className, onPick }: { className?: string; onPick?: () => void }) {
+/** Men / Women: flips the stats pages. A ?g= or ?format= in a link wins and is remembered.
+ * startNav (useSteadyTransition) comes from the header, which outlives the phone menu. */
+export function GenderSwitch({ className, startNav, onPick }: {
+  className?: string; startNav: TransitionStartFunction; onPick?: () => void;
+}) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -38,12 +41,16 @@ export function GenderSwitch({ className, onPick }: { className?: string; onPick
   const fromLink: Gender | null = g === "w" ? "female" : g === "m" ? "male"
     : format && (FORMATS as readonly string[]).includes(format) ? genderOf(format as Format) : null;
   const [gender, setGender] = useState<Gender>("male");
+  // The server sends the switch before its code has loaded; a click then would be lost,
+  // so it can't be clicked until it works.
+  const [ready, setReady] = useState(false);
 
   const menOnly = MEN_ONLY.some((m) => path === m || path.startsWith(m + "/"));
 
   useEffect(() => {
     if (fromLink) setCookie(fromLink);
     setGender(fromLink ?? cookieGender());
+    setReady(true);
   }, [fromLink, path]);
 
   useEffect(() => {
@@ -59,10 +66,10 @@ export function GenderSwitch({ className, onPick }: { className?: string; onPick
     onPick?.();
     const q = `?g=${g === "female" ? "w" : "m"}`;
     // Formats differ between the two, so the old format and players don't carry over.
-    if (FOLLOWS.includes(path)) router.push(path + q);
-    else if (SUBJECT.some((s) => path.startsWith(s))) router.push(`/${path.split("/")[1]}${q}`);
+    if (FOLLOWS.includes(path)) startNav(() => router.push(path + q));
+    else if (SUBJECT.some((s) => path.startsWith(s))) startNav(() => router.push(`/${path.split("/")[1]}${q}`));
     // The home page: stay put, but redraw its scoreboard for the new side.
-    else if (path === "/") router.refresh();
+    else if (path === "/") startNav(() => router.refresh());
     // Anywhere else: stay put; search now looks on the new side.
   }
 
@@ -73,11 +80,11 @@ export function GenderSwitch({ className, onPick }: { className?: string; onPick
         const shown = menOnly ? "male" : gender;
         const off = menOnly && g === "female";
         return (
-        <button key={g} type="button" role="radio" aria-checked={shown === g} disabled={off} onClick={() => pick(g)}
+        <button key={g} type="button" role="radio" aria-checked={shown === g} disabled={off || !ready} onClick={() => pick(g)}
           title={off ? "XI Builder and the auction are men's cricket for now" : undefined}
           className={cn("tap px-2 py-1 transition-colors",
             shown === g ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-            off && "cursor-not-allowed opacity-40 hover:text-muted-foreground")}>
+            (off || !ready) && "cursor-not-allowed opacity-40 hover:text-muted-foreground")}>
           {g === "male" ? "Men" : "Women"}
         </button>
         );
