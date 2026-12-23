@@ -27,3 +27,21 @@ def test_requests_after_the_connections_were_dropped_still_work():
         assert drop_api_connections() >= 1
         for path in ("/api/v1/players?limit=1", "/api/v1/players/ba607b88", "/api/v1/players?q=kohli"):
             assert client.get(path).status_code == 200, path
+
+
+def test_a_read_that_loses_its_connection_part_way_is_run_again(monkeypatch):
+    from gully_api import players
+    real, calls = players.mu.for_player, []
+
+    def lost_once(conn, *args):
+        calls.append(1)
+        if len(calls) == 1:
+            drop_api_connections()      # so the next query on this connection fails
+        return real(conn, *args)
+
+    monkeypatch.setattr(players.mu, "for_player", lost_once)
+    with TestClient(app) as client:
+        r = client.get("/api/v1/players/ba607b88", params={"format": "ODI"}, headers={"origin": settings.cors_origins[0]})
+    assert r.status_code == 200 and r.json()["player"]["name"] == "V Kohli"
+    assert len(calls) == 2
+    assert r.headers.get("access-control-allow-origin")      # the retried answer still reaches the site
