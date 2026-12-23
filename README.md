@@ -70,6 +70,7 @@ uv run gully-pipeline names                      # full names + nationality from
 uv run gully-pipeline styles                     # batting hand + bowling style from Wikipedia -> reference/ (needs a build; rebuild after)
 uv run gully-pipeline simbase                    # simulator base rates -> api/src/gully_api/sim/data/
 uv run gully-pipeline auction2026                 # IPL 2026 auction + retentions from Wikipedia (needs WIKIMEDIA_CONTACT)
+uv run gully-pipeline auction2027                 # the same for IPL 2027, with corrections from Wisden
 uv run pytest
 
 # Weekly refresh (from the repo root): download -> parse -> names -> build -> styles -> build -> load

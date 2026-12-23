@@ -4,7 +4,8 @@ test.describe("Auction", () => {
   test("host a room, a friend joins with the code, bid on the first player", async ({ page, browser }) => {
     await page.goto("/auction");
     await page.getByPlaceholder("Host").fill("E2E Host");
-    await page.getByRole("radio", { name: "IPL 2026 replay" }).click();
+    await page.getByRole("radio", { name: "Real auction" }).click();
+    await expect(page.getByRole("radio", { name: "IPL 2026" })).toBeChecked();
     await page.getByRole("button", { name: "More friends" }).click();
     await page.getByRole("radio", { name: "Fast" }).click();
     await page.getByRole("button", { name: "Create room" }).click();
@@ -28,5 +29,14 @@ test.describe("Auction", () => {
     await expect(page.getByText("Nobody has bid yet.")).toHaveCount(0);
     await expect(friend.getByRole("button", { name: /^Bid ₹/ })).toBeVisible();
     await friendContext.close();
+  });
+  test("skip to the season with the real IPL 2027 squads", async ({ page }) => {
+    await page.goto("/auction?mode=squads");
+    await page.getByRole("radio", { name: "IPL 2027" }).click();
+    await page.getByRole("button", { name: "Pick your team" }).click();
+    await page.waitForURL(/\/auction\/[A-Z0-9]{6}$/);
+    await expect(page.getByText("Squad · IPL 2027")).toBeVisible();
+    await page.getByRole("button", { name: "Start the season" }).click();
+    await page.waitForURL(/\/season$/);
   });
 });
