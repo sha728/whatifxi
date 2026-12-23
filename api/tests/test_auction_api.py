@@ -117,6 +117,10 @@ def test_mini_room_replays_the_2026_auction(client):
     assert m["purse"]["MI"] == 275 and m["purse"]["KKR"] > 6000       # MI had ₹2.75 cr left
     everyone = [e for _, e in m["lots"]] + list(m["players"].values())
     assert not any((e["last_ipl"] or "") >= "2025/26" for e in everyone)   # nothing from after the auction
+    # A last team always comes with its season, even for someone out of the IPL for years.
+    assert all(bool(e["last_team"]) == bool(e["last_ipl"]) for e in everyone)
+    sarfaraz = next(e for e in everyone if e["id"] == "f088b960")
+    assert (sarfaraz["last_team"], sarfaraz["last_ipl"]) == ("Delhi Capitals", "2023")
     green = next(e for _, e in m["lots"] if e["name"] == "Cameron Green")
     assert green["overseas"] and m["real"][green["id"]] == {"team": "KKR", "price": 2520}
     r = client.post(f"{A}/rooms", json={"nickname": "Me", "mode": "mini", "teams": 3, "humans": 1})

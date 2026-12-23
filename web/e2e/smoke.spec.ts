@@ -100,3 +100,14 @@ test("profiles say when Afghanistan matches are missing, and only then", async (
     await expect(note).toHaveCount(0);
   }
 });
+
+test("the comparison chart's labels fit beside it", async ({ page }) => {
+  await page.goto("/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88?format=Test", { waitUntil: "domcontentloaded" });
+  const labels = page.locator(".recharts-polar-angle-axis-tick text");
+  await expect(labels).toHaveCount(4);
+  const cut = await labels.evaluateAll((els) => els.filter((el) => {
+    const label = el.getBoundingClientRect(), chart = el.closest("svg")!.getBoundingClientRect();
+    return label.left < chart.left || label.right > chart.right || label.top < chart.top;
+  }).map((el) => el.textContent));
+  expect(cut).toEqual([]);
+});
