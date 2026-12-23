@@ -81,3 +81,22 @@ test("the Men / Women switch flips the players list and stays on", async ({ page
   await page.goto("/players");
   await expect(page.getByText(/women's players/i).first()).toBeVisible();
 });
+
+test("profiles say when Afghanistan matches are missing, and only then", async ({ page }) => {
+  const note = page.getByText("aren't counted: our ball-by-ball source has no record of them");
+  // Not waiting for the photo: it comes from Wikimedia, which can be slow.
+  const open = (path: string) => page.goto(`/players/${path}`, { waitUntil: "domcontentloaded" });
+  // Kohli's T20Is (and all T20, which includes them), but not his IPL; Rashid Khan everywhere.
+  for (const [path, text] of [["ba607b88?format=T20I", "T20Is against Afghanistan"], ["ba607b88?format=T20", "T20Is against Afghanistan"], ["5f547c8b", "Matches for Afghanistan"]]) {
+    await open(path);
+    await expect(note).toContainText(text);
+  }
+  // Rashid Khan's page opens on the IPL, where his figures are complete.
+  await expect(note).not.toContainText("differ from official");
+  for (const path of ["ba607b88?format=IPL", "30a45b23?format=Test"]) {   // Australia haven't played them in a Test
+    await open(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.locator("#overview")).toBeVisible();
+    await expect(note).toHaveCount(0);
+  }
+});
