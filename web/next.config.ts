@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 // Hosts that serve a copy of the site and should stay out of search (regexes, matched
@@ -11,6 +12,17 @@ const nextConfig: NextConfig = {
   // Googlebot included, but search engines only trust them in <head>. This makes every
   // request wait for them, so they always land in <head>.
   htmlLimitedBots: /.*/,
+  // Corrects a fault in Next 15's own copy of React that made about 1% of page loads throw
+  // error 418 and redraw. Production builds only; see react-replay-fix.cjs.
+  webpack(config, { dev, isServer }) {
+    if (!dev && !isServer) {
+      config.module.rules.push({
+        test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/,
+        use: path.join(process.cwd(), "react-replay-fix.cjs"),
+      });
+    }
+    return config;
+  },
   // The home page points agents at its plain-text descriptions, and varies by Accept
   // because middleware.ts serves it as Markdown on request.
   async headers() {
