@@ -75,6 +75,19 @@ export interface RadarRow {
   b: number | null;
 }
 
+/** A radar label. Beside the chart, a long one goes on two lines: on a phone there's no
+ * room for "Balls per dismissal" on one. */
+function RadarTick({ x, y, textAnchor, payload }: { x?: number; y?: number; textAnchor?: "start" | "middle" | "end"; payload?: { value: string } }) {
+  const words = (payload?.value ?? "").split(" ");
+  const cut = textAnchor !== "middle" && words.length > 1 ? Math.ceil(words.length / 2) : words.length;
+  const lines = [words.slice(0, cut), words.slice(cut)].filter((l) => l.length).map((l) => l.join(" "));
+  return (
+    <text x={x} y={y} textAnchor={textAnchor} className="fill-muted-foreground font-mono" fontSize={10}>
+      {lines.map((l, i) => <tspan key={l} x={x} dy={i ? 12 : lines.length > 1 ? -2 : 3}>{l}</tspan>)}
+    </text>
+  );
+}
+
 /** Percentile radar for two players (0–100, higher is better on every axis). */
 export function CompareRadar({ data, nameA, nameB }: { data: RadarRow[]; nameA: string; nameB: string }) {
   const config = {
@@ -92,7 +105,7 @@ export function CompareRadar({ data, nameA, nameB }: { data: RadarRow[]; nameA: 
             </div>
           )} />} />
         <PolarGrid gridType="polygon" strokeDasharray="2 4" />
-        <PolarAngleAxis dataKey="label" tick={{ fontFamily: "var(--font-mono)", fontSize: 10 }} />
+        <PolarAngleAxis dataKey="label" tick={<RadarTick />} />
         <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
         <Radar isAnimationActive={false} dataKey="a" stroke="var(--color-a)" strokeWidth={2} fill="var(--color-a)" fillOpacity={0.22} />
         <Radar isAnimationActive={false} dataKey="b" stroke="var(--color-b)" strokeWidth={2} fill="var(--color-b)" fillOpacity={0.16} />

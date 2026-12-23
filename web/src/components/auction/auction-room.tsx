@@ -338,7 +338,7 @@ function Live({ s, send, error, serverNow }: { s: RoomState; send: (m: object) =
               </div>
               <h1 className="mt-3 font-display text-4xl leading-[0.95] font-black uppercase sm:text-6xl">{p.name}</h1>
               <div className="mt-2 font-mono text-xs opacity-70">
-                {p.country ?? "India (uncapped)"}{p.last_team ? ` · last IPL: ${p.last_team} ${p.last_ipl}` : ""}
+                {p.country ?? "India (uncapped)"}{p.last_team ? ` · last IPL: ${p.last_team}${p.last_ipl ? ` ${p.last_ipl}` : ""}` : ""}
               </div>
               <dl className="mt-4 grid grid-cols-3 gap-3 font-mono text-xs sm:grid-cols-6">
                 <Stat k="T20s" v={p.form.matches} />

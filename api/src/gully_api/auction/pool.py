@@ -40,7 +40,7 @@ _BEFORE = "(%(before)s::text IS NULL OR season < %(before)s::text)"
 
 _SQL = """
 WITH ipl AS (
-    SELECT player_id, max(season) AS last_ipl, sum(matches) AS ipl_matches
+    SELECT player_id, sum(matches) AS ipl_matches
     FROM player_season_stats
     WHERE format = 'IPL' AND season = ANY(%(seasons)s) AND {before}
     GROUP BY player_id
@@ -64,13 +64,13 @@ WITH ipl AS (
     FROM player_season_stats WHERE format IN ('IPL', 'T20I') AND {before}
     GROUP BY player_id
 ), team AS (
-    SELECT DISTINCT ON (player_id) player_id, team
+    SELECT DISTINCT ON (player_id) player_id, team, season
     FROM player_teams WHERE format = 'IPL' AND {before}
     ORDER BY player_id, season DESC, matches DESC
 )
 SELECT p.id, coalesce(p.full_name, p.name) AS name, p.name AS short_name, p.role, p.country,
        p.capped, p.is_overseas_for_ipl, p.bowling_style,
-       ipl.last_ipl, ipl.ipl_matches, team.team AS last_team,
+       ipl.ipl_matches, team.team AS last_team, team.season AS last_ipl,
        f.m, f.inn, f.runs, f.bf, f.bb, f.rc, f.w,
        coalesce(caps.ipl_career, 0) AS ipl_career, coalesce(caps.t20i_career, 0) AS t20i_career,
        c.m AS c_m, c.inn AS c_inn, c.runs AS c_runs, c.bf AS c_bf, c.bb AS c_bb, c.rc AS c_rc, c.w AS c_w
