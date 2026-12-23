@@ -42,6 +42,11 @@ export default async function Methodology() {
             Where Cricsheet has no record of a match, it isn&apos;t counted: careers can sit below official totals, most often for players who started before 2001.
           </P>
           <P>
+            One whole team is missing, Afghanistan: Cricsheet has none of their men&apos;s matches, in any format. Runs and wickets against them are missing from
+            everyone&apos;s figures (Virat Kohli&apos;s 122 not out at the 2022 Asia Cup, for one), and Afghanistan&apos;s own players show none of their matches for the country.
+            Player pages say so where it can matter.
+          </P>
+          <P>
             Full names, Wikipedia links, nationality for uncapped players, batting hands and bowling styles come from Wikidata and Wikipedia.
             {about && about.portraits > 0 && <> Photos ({fmt(about.portraits)} players) are freely licensed images on Wikimedia Commons, loaded from Commons and shown with their author and licence.</>}
           </P>

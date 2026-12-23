@@ -23,6 +23,7 @@ import {
   api, displayName, FAMILY, fmt, FORMAT_LABEL, FORMATS, headline, IMPACT_KEYS, mainFormat, NotFound, overs, ROLE_LABEL,
   type Format, type FormatStats, type PlayerProfile, type Ranks, type Rivals, type Splits, type VenueSplit,
 } from "@/lib/api";
+import { missingMatches } from "@/lib/afghanistan";
 import { jsonLd, pageMeta, SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -147,6 +148,7 @@ export default async function PlayerPage({ params, searchParams }: Props) {
     ...(hasGrounds ? [{ id: "grounds", label: "Grounds" }] : []),
     { id: "career", label: "Career" },
   ] : [];
+  const missing = missingMatches(prof, format);
   // Sections are numbered in the order they appear, whichever show.
   let count = 0;
   const no = () => ++count;
@@ -224,7 +226,15 @@ export default async function PlayerPage({ params, searchParams }: Props) {
           <SectionNav items={nav} />
 
           <div id="overview" className="scroll-mt-8 space-y-12">
-            <Scoreboard items={board} />
+            <div>
+              <Scoreboard items={board} />
+              {missing && (
+                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                  {missing.what} aren&apos;t counted: our ball-by-ball source has no record of them{missing.affects && ", so figures here can differ from official ones"}.{" "}
+                  <Link href="/methodology" className="underline underline-offset-4 hover:text-signal">Where the numbers come from</Link>
+                </p>
+              )}
+            </div>
             {(notes.good.length > 0 || notes.watch.length > 0 || notes.profile.length > 0) && (
               <Section n={no()} title="Scouting notes" aside={`${FORMAT_LABEL[format!]} · career`}>
                 <Scouting notes={notes} />
