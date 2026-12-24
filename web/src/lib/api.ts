@@ -55,6 +55,8 @@ export interface PlayerSummary {
   bat_sr: number | null;
   wickets: number | null;
   bowl_econ: number | null;
+  /** The format their page opens on (from an API that sends it). */
+  main_format?: Format | null;
 }
 
 export interface SearchResult {
@@ -288,10 +290,12 @@ export interface VenuePage {
   top_batters: {
     id: string; name: string; full_name: string | null; country: string | null; format: Format;
     bat_innings: number; runs: number; highest: number | null; bat_avg: number | null; bat_sr: number | null;
+    main_format?: Format | null;
   }[];
   top_bowlers: {
     id: string; name: string; full_name: string | null; country: string | null; format: Format;
     balls_bowled: number; wickets: number; runs_conceded: number; bowl_econ: number | null;
+    main_format?: Format | null;
   }[];
 }
 
@@ -343,6 +347,13 @@ export function mainFormat(formats: { format: Format; matches: number }[]): Form
   const own = formats.filter((f) => f.format !== "T20" && f.format !== "W-T20");
   const pool = own.length ? own : formats;
   return pool.sort((a, b) => b.matches - a.matches)[0]?.format;
+}
+
+/** A player's page in a format. Their main format opens at the plain address, so a link
+ * there skips ?format: one address for search engines to crawl instead of two. Without
+ * the main format (an older API) the link keeps ?format, as before. */
+export function playerHref(id: string, format?: Format | null, main?: Format | null): string {
+  return `/players/${id}${format && format !== main ? `?format=${format}` : ""}`;
 }
 
 /** Every ball one player faced from another in a format (pairs with 6+ balls). Runs off

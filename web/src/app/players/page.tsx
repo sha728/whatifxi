@@ -10,7 +10,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  api, displayName, fmt, FORMAT_LABEL, FORMATS, formatsFor, ROLE_LABEL, WOMEN_FORMATS, type Format, type Role, type SearchResult,
+  api, displayName, fmt, FORMAT_LABEL, FORMATS, formatsFor, playerHref, ROLE_LABEL, WOMEN_FORMATS, type Format, type Role, type SearchResult,
 } from "@/lib/api";
 import { pageMeta } from "@/lib/site";
 import { siteGender } from "@/lib/gender";
@@ -206,7 +206,7 @@ export default async function PlayersPage({ searchParams }: { searchParams: SP }
                 <TableRow key={p.id}>
                   <TableCell className="text-muted-foreground">{(page - 1) * PAGE + i + 1}</TableCell>
                   <TableCell className="font-sans">
-                    <Link href={`/players/${p.id}${format ? `?format=${format}` : ""}`} className="font-semibold hover:text-signal">
+                    <Link href={playerHref(p.id, format, p.main_format)} className="font-semibold hover:text-signal">
                       {displayName(p)}
                     </Link>
                     <span className="ml-2 text-xs text-muted-foreground">{p.country ?? ""}</span>

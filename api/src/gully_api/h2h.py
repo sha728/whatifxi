@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from .db import get_conn
-from .players import Format
+from .players import Format, format_or_main
 
 router = APIRouter(tags=["head to head"])
 
@@ -82,11 +82,13 @@ def get_head_to_head(a: str, b: str, format: Format, conn=Depends(get_conn)) -> 
 
 
 @router.get("/players/{player_id}/rivals", response_model=Rivals)
-def get_rivals(player_id: str, format: Format, conn=Depends(get_conn),
+def get_rivals(player_id: str, format: Format | Literal["main"], conn=Depends(get_conn),
                limit: Annotated[int, Query(ge=1, le=20)] = RIVALS) -> Rivals:
-    """A player's toughest and easiest opponents in one format (24+ balls)."""
+    """A player's toughest and easiest opponents in one format (24+ balls); ``main``
+    means their main format."""
     if conn.execute("SELECT 1 FROM players WHERE id = %s", (player_id,)).fetchone() is None:
         raise HTTPException(404, "Player not found")
+    format = format_or_main(conn, player_id, format)
 
     def top(side: Literal["batter_id", "bowler_id"], order: str) -> list[Meeting]:
         return [meeting(r) for r in conn.execute(

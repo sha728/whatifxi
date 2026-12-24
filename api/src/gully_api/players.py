@@ -16,6 +16,14 @@ Format = Literal["Test", "ODI", "T20I", "IPL", "T20", "W-ODI", "W-T20I", "WPL", 
 FORMAT_ORDER = "ARRAY['Test','ODI','T20I','IPL','T20','W-ODI','W-T20I','WPL','W-T20']"
 Gender = Literal["male", "female"]
 WOMENS_FORMATS = ("W-ODI", "W-T20I", "WPL", "W-T20")
+
+
+def main_format_sql(player_col: str) -> str:
+    """A player's main format as a column, the same pick as resolve_format: most
+    matches, a format of its own before the all-T20 roll-up, ties in FORMAT_ORDER."""
+    return (f"(SELECT m.format FROM player_format_stats m WHERE m.player_id = {player_col} "
+            f"ORDER BY m.format IN ('T20', 'W-T20'), m.matches DESC, array_position({FORMAT_ORDER}, m.format) "
+            "LIMIT 1)")
 Role = Literal["BAT", "BOWL", "AR", "WK"]
 
 
@@ -38,6 +46,8 @@ class PlayerSummary(BaseModel):
     bat_sr: float | None = None
     wickets: int | None = None
     bowl_econ: float | None = None
+    # The format their page opens on: links in that format can use the plain address.
+    main_format: str | None = None
 
 
 class SearchResult(BaseModel):
@@ -191,6 +201,7 @@ def search_players(
     sql = f"""
         SELECT p.id, p.name, p.full_name, p.unique_name, p.country, p.role, p.capped,
                p.era_start, p.era_end, p.matches, p.gender, {stat_cols},
+               {main_format_sql("p.id")} AS main_format,
                count(*) OVER () AS total
         FROM players p {join}
         {where_sql}
@@ -292,6 +303,22 @@ def resolve_format(asked: str, formats: list[dict[str, Any]]) -> str | None:
         return asked
     own = [f for f in formats if f["format"] not in ("T20", "W-T20")] or formats
     return max(own, key=lambda f: f["matches"])["format"] if own else None
+
+
+def format_or_main(conn, player_id: str, asked: str) -> str:
+    """The format a player's rivals, splits or ranks are for: the one asked, or with
+    ``main`` their main format, so a page can ask for all of them at once."""
+    if asked != "main":
+        return asked
+    formats = conn.execute(
+        "SELECT format, matches FROM player_format_stats WHERE player_id = %(id)s "
+        f"ORDER BY array_position({FORMAT_ORDER}, format)",
+        {"id": player_id},
+    ).fetchall()
+    fmt = resolve_format(asked, formats)
+    if fmt is None:
+        raise HTTPException(status_code=404, detail="no stats for this player")
+    return fmt
 
 
 def merge_renamed(rows: list[dict[str, Any]]) -> list[TeamSpan]:

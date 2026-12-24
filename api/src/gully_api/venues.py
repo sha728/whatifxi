@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from .db import get_conn
-from .players import FORMAT_ORDER, WOMENS_FORMATS, Format, Gender
+from .players import FORMAT_ORDER, WOMENS_FORMATS, Format, Gender, main_format_sql
 
 router = APIRouter(prefix="/venues", tags=["venues"])
 
@@ -81,12 +81,14 @@ def get_venue(
     fmt = format or (max(specific, key=lambda f: f["matches"])["format"] if specific else None)
     params = {"v": venue_id, "f": fmt, "top": top}
     top_batters = conn.execute(
-        "SELECT p.id, p.name, p.full_name, p.country, s.format, s.bat_innings, s.runs, s.highest, s.bat_avg, s.bat_sr "
+        "SELECT p.id, p.name, p.full_name, p.country, s.format, s.bat_innings, s.runs, s.highest, s.bat_avg, s.bat_sr, "
+        f"{main_format_sql('p.id')} AS main_format "
         "FROM player_venue_stats s JOIN players p ON p.id = s.player_id "
         "WHERE s.venue_id = %(v)s AND s.format = %(f)s AND s.runs > 0 "
         "ORDER BY s.runs DESC LIMIT %(top)s", params).fetchall()
     top_bowlers = conn.execute(
-        "SELECT p.id, p.name, p.full_name, p.country, s.format, s.balls_bowled, s.wickets, s.runs_conceded, s.bowl_econ "
+        "SELECT p.id, p.name, p.full_name, p.country, s.format, s.balls_bowled, s.wickets, s.runs_conceded, s.bowl_econ, "
+        f"{main_format_sql('p.id')} AS main_format "
         "FROM player_venue_stats s JOIN players p ON p.id = s.player_id "
         "WHERE s.venue_id = %(v)s AND s.format = %(f)s AND s.wickets > 0 "
         "ORDER BY s.wickets DESC, s.bowl_econ LIMIT %(top)s", params).fetchall()
