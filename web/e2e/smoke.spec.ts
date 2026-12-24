@@ -68,6 +68,17 @@ test("the site's other addresses send visitors to whatifxi.com", async ({ reques
   expect(preview.status()).toBe(200);
 });
 
+test("link-preview pictures draw for players, grounds and pairs", async ({ request }) => {
+  // These answered 500 on Vercel and Hostinger: their fonts were read from disk, and
+  // neither deployed build carries web/assets.
+  const [venue]: { id: string }[] = await (await request.get(`${API_URL}/venues`)).json();
+  for (const path of ["/players/ba607b88", `/venues/${venue.id}`, "/compare/virat-kohli-vs-steve-smith-ba607b88-30a45b23"]) {
+    const r = await request.get(`${path}/opengraph-image`);
+    expect(r.status(), path).toBe(200);
+    expect(r.headers()["content-type"], path).toBe("image/png");
+  }
+});
+
 test("the Men / Women switch flips the players list and stays on", async ({ page, isMobile }) => {
   await page.goto("/players");
   await expect(page.getByText(/men's players/i).first()).toBeVisible();
