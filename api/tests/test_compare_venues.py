@@ -177,3 +177,21 @@ def test_sitemap_lists_established_players_and_grounds(client):
     assert len(body["players"]) > 1000
     assert len(body["venues"]) > 100
     assert "wankhede-stadium" in body["venues"]
+
+
+def test_main_format_on_rivals_splits_ranks_and_list_rows(client):
+    """`main` resolves to the format the profile opens on, so a page can ask for all
+    four at once; lists say each player's main format, so links can skip ?format."""
+    kohli = pid(client, "kohli")
+    seasons = client.get(f"/api/v1/players/{kohli}", params={"format": "main"}).json()["seasons"]
+    main = seasons[0]["format"]
+    for part in ("rivals", "splits", "ranks"):
+        got = client.get(f"/api/v1/players/{kohli}/{part}", params={"format": "main"})
+        assert got.status_code == 200 and got.json()["format"] == main
+        want = client.get(f"/api/v1/players/{kohli}/{part}", params={"format": got.json()["format"]}).json()
+        assert got.json() == want
+    assert client.get("/api/v1/players/nobody/ranks", params={"format": "main"}).status_code == 404
+    row = client.get("/api/v1/players", params={"q": "kohli"}).json()["items"][0]
+    assert row["main_format"] == main
+    page = client.get("/api/v1/venues/m-chinnaswamy-stadium").json()
+    assert page["top_batters"] and all(r["main_format"] for r in page["top_batters"] + page["top_bowlers"])

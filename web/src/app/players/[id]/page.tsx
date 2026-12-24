@@ -69,22 +69,22 @@ const th = "label h-9";
 export default async function PlayerPage({ params, searchParams }: Props) {
   const { id } = await params;
   const sp = await searchParams;
-  const prof = await load(id, sp.format);
-  const rivalsFor = mainFormat(prof.formats);
-  const wanted = (sp.format as Format) ?? rivalsFor;
-  // Rivals load alongside; the page still renders if they fail.
+  // Rivals, splits and ranks load alongside the profile, not after it: "main" lets the
+  // API pick the format the page opens on. They're optional; the page renders without them.
   const pid = encodeURIComponent(id);
-  const [rivals, splits, ranks] = wanted
-    ? await Promise.all([
-        api<Rivals>(`/players/${pid}/rivals`, { format: wanted }).catch(() => null),
-        api<Splits>(`/players/${pid}/splits`, { format: wanted }).catch(() => null),
-        api<Ranks>(`/players/${pid}/ranks`, { format: wanted }).catch(() => null),
-      ])
-    : [null, null, null];
+  const extras = (f: string) => Promise.all([
+    api<Rivals>(`/players/${pid}/rivals`, { format: f }).catch(() => null),
+    api<Splits>(`/players/${pid}/splits`, { format: f }).catch(() => null),
+    api<Ranks>(`/players/${pid}/ranks`, { format: f }).catch(() => null),
+  ]);
+  const [prof, early] = await Promise.all([load(id, sp.format), extras(formatParam(sp.format))]);
   const { player } = prof;
   const available = FORMATS.filter((f) => prof.formats.some((s) => s.format === f));
   const format: Format | undefined =
     available.includes(sp.format as Format) ? (sp.format as Format) : mainFormat(prof.formats);
+  // A second round only if the first was for another format (or an API without "main").
+  const [rivals, splits, ranks] = !format ? [null, null, null]
+    : early.find((x) => x)?.format === format ? early : await extras(format);
   const cur = prof.formats.find((f) => f.format === format);
   const bowls = (cur?.balls_bowled ?? 0) >= 60;
   const bats = (cur?.bat_innings ?? 0) > 0;

@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from . import compare as cmp
 from .db import get_conn
-from .players import Format
+from .players import Format, format_or_main
 
 router = APIRouter(tags=["players"])
 
@@ -94,9 +94,11 @@ def _order(kind: str, rows: list[SplitRow]) -> list[SplitRow]:
 
 
 @router.get("/players/{player_id}/splits", response_model=Splits)
-def player_splits(player_id: str, format: Annotated[Format, Query()], conn=Depends(get_conn)) -> Splits:
+def player_splits(player_id: str, format: Annotated[Format | Literal["main"], Query()],
+                  conn=Depends(get_conn)) -> Splits:
     if not conn.execute("SELECT 1 FROM players WHERE id = %s", (player_id,)).fetchone():
         raise HTTPException(404, "player not found")
+    format = format_or_main(conn, player_id, format)
     rows = conn.execute("SELECT * FROM player_splits WHERE player_id = %s AND format = %s",
                         (player_id, format)).fetchall()
     by: dict[str, list[SplitRow]] = {k: [] for k in KINDS}
@@ -116,7 +118,9 @@ class Ranks(BaseModel):
 
 
 @router.get("/players/{player_id}/ranks", response_model=Ranks)
-def player_ranks(player_id: str, format: Annotated[Format, Query()], conn=Depends(get_conn)) -> Ranks:
+def player_ranks(player_id: str, format: Annotated[Format | Literal["main"], Query()],
+                 conn=Depends(get_conn)) -> Ranks:
+    format = format_or_main(conn, player_id, format)
     totals = cmp._totals(conn, player_id, format, None, None)
     if not totals:
         raise HTTPException(404, "no stats for this player in that format")

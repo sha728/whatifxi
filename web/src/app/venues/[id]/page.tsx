@@ -7,7 +7,7 @@ import { ReportIssue } from "@/components/report-issue";
 import { notFound } from "next/navigation";
 import { Bar, FormatTabs, Nothing, PageHeader, Scoreboard, Section } from "@/components/blocks";
 import {
-  api, displayName, fmt, FORMAT_LABEL, FORMATS, formatsFor, genderOf, mainFormat, NotFound, overs, type Format, type VenuePage,
+  api, displayName, fmt, FORMAT_LABEL, FORMATS, formatsFor, genderOf, mainFormat, NotFound, overs, playerHref, type Format, type VenuePage,
 } from "@/lib/api";
 import { siteGender } from "@/lib/gender";
 
@@ -39,17 +39,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VenueView({ params, searchParams }: Props) {
   const { id } = await params;
   const sp = await searchParams;
-  const base = await load(id);
   // Tabs for the side the switch is on (or the one the linked format belongs to); a
   // ground that has only hosted the other side shows that instead.
   const asked = FORMATS.includes(sp.format as Format) ? (sp.format as Format) : undefined;
+  // The format asked for loads alongside the ground, not after it (unused if not played here).
+  const [base, askedPage] = await Promise.all([
+    load(id),
+    asked ? api<VenuePage>(`/venues/${encodeURIComponent(id)}`, { format: asked }).catch(() => null) : null,
+  ]);
   const gender = asked ? genderOf(asked) : await siteGender(sp.g);
   const played = FORMATS.filter((f) => base.formats.some((x) => x.format === f));
   const mine = played.filter((f) => formatsFor(gender).includes(f));
   const available = mine.length ? mine : played;
   const busiest = mainFormat(base.formats.filter((x) => available.includes(x.format)));
   const format = available.includes(sp.format as Format) ? (sp.format as Format) : busiest;
-  const page = format ? await load(id, format) : base;
+  // Without a format the API already sends its busiest one's leaders: often the same.
+  const baseFormat = (base.top_batters[0] ?? base.top_bowlers[0])?.format;
+  const page = !format ? base
+    : format === asked && askedPage ? askedPage
+    : format === baseFormat ? base
+    : await load(id, format);
   const cur = page.formats.find((f) => f.format === format);
   const { venue } = page;
   const recentDelta = cur?.avg_first_innings && cur.avg_first_innings_recent
@@ -110,7 +119,7 @@ export default async function VenueView({ params, searchParams }: Props) {
                 { label: "Avg", numeric: true }, { label: "SR", numeric: true }]}
               rows={page.top_batters.map((p, i) => ({
                 id: p.id,
-                cells: [i + 1, <Link key="p" href={`/players/${p.id}?format=${p.format}`} className="font-medium hover:text-signal">{displayName(p)}</Link>,
+                cells: [i + 1, <Link key="p" href={playerHref(p.id, p.format, p.main_format)} className="font-medium hover:text-signal">{displayName(p)}</Link>,
                   p.bat_innings, fmt(p.runs), p.highest ?? "–", fmt(p.bat_avg, 2), fmt(p.bat_sr, 1)],
                 values: [i, displayName(p), p.bat_innings, p.runs, p.highest == null ? null : parseInt(String(p.highest), 10), p.bat_avg, p.bat_sr],
               }))} />
@@ -124,7 +133,7 @@ export default async function VenueView({ params, searchParams }: Props) {
                 { label: "Econ", numeric: true }]}
               rows={page.top_bowlers.map((p, i) => ({
                 id: p.id,
-                cells: [i + 1, <Link key="p" href={`/players/${p.id}?format=${p.format}`} className="font-medium hover:text-signal">{displayName(p)}</Link>,
+                cells: [i + 1, <Link key="p" href={playerHref(p.id, p.format, p.main_format)} className="font-medium hover:text-signal">{displayName(p)}</Link>,
                   overs(p.balls_bowled), p.wickets, fmt(p.runs_conceded), fmt(p.bowl_econ, 2)],
                 values: [i, displayName(p), p.balls_bowled, p.wickets, p.runs_conceded, p.bowl_econ],
               }))} />
