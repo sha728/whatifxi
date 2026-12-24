@@ -43,6 +43,10 @@ test("a pair has one address for search engines, in <head>", async ({ request })
     expect(runs, `${format} runs from the API`).toBeGreaterThan(5000);
     expect(ownHtml, `${format} runs on the page`).toContain(`>${runs!.toLocaleString("en-IN")}<`);
   }
+  // The tool with only one player picked (a player page's Compare button) stays out of search.
+  const half = (await (await request.get("/compare?a=ba607b88&format=Test")).text()).split("</head>")[0];
+  expect(half).toContain('<meta name="robots" content="noindex, follow"/>');
+  expect(half).not.toContain('rel="canonical"');
   // Unknown pairs: the loading screen has already gone out as a 200, so noindex says it.
   for (const path of ["/compare/nobody-vs-no-one-00000000-00000001", "/compare/nonsense"]) {
     expect(await (await request.get(path)).text(), path).toContain('<meta name="robots" content="noindex"/>');
