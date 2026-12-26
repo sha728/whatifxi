@@ -1137,7 +1137,7 @@ cricinfo_id,name_en,wikipedia_title,country
 5474,William Gaggin,William Gaggin,Australia
 5475,Ian Gallagher,Ian Gallagher (cricketer),Australia
 5476,Ian Gallash,Ian Gallash,Australia
-5477,Herbert Gamble,Herbert Gamble,Australia
+5477,Herbert Gamble,Herbert Gamble (cricketer),Australia
 5478,George Gardiner,George Gardiner (cricketer),Australia
 5479,Charles Gardner,Charles Gardner (Australian cricketer),Australia
 5480,Roy Gardner,Roy Gardner (cricketer),Australia
@@ -2727,7 +2727,7 @@ cricinfo_id,name_en,wikipedia_title,country
 7692,Alfred Sullivan,Alfred Sullivan,Australia
 7693,James Suppel,James Suppel,Australia
 7697,Brett Swain,Brett Swain (cricketer),Australia
-7698,Chris Swan,Chris Swan,Australia
+7698,Chris Swan,Chris Swan (cricketer),Australia
 7700,Jason Swift,Jason Swift,Australia
 7702,Andrew Symonds,Andrew Symonds,Australia
 7704,Gavin Swan,Gavin Swan,Australia
@@ -4014,7 +4014,7 @@ cricinfo_id,name_en,wikipedia_title,country
 9731,Morton Betts,Morton Betts,England
 9733,Thomas Bevan,Thomas Bevan (cricketer),
 9737,Alfred Bewick,Alfred Bewick,England
-9738,Anand Bhatia,Anand Bhatia,India
+9738,Anand Bhatia,,India
 9739,Donald Bick,Donald Bick,England
 9740,John Bickley,John Bickley (cricketer),England
 9741,Eric Bickmore,Eric Bickmore,England
@@ -4273,7 +4273,7 @@ cricinfo_id,name_en,wikipedia_title,country
 10184,Matthew Burrows,Matthew Burrows,England
 10191,Frederick Burton,Frederick Burton (English cricketer),England
 10192,George Burton,George Burton (cricketer),England
-10193,Geoffrey Burton,Geoffrey Burton,England
+10193,Geoffrey Burton,Geoffrey Burton (cricketer),England
 10195,John Burton,John Burton (Kent cricketer),England
 10200,Leonard Burtt,Leonard Burtt,England
 10201,Tom Bury,Tom Bury,
@@ -5558,7 +5558,7 @@ cricinfo_id,name_en,wikipedia_title,country
 12635,Thomas Elderkin,Thomas Elderkin,England
 12636,Merrick Elderton,Merrick Elderton,England
 12637,George Elers,George Elers (cricketer),England
-12638,Bernard Elgood,Bernard Elgood,
+12638,Bernard Elgood,Bruno Elgood,
 12639,Robin Eliot,Robin Eliot,
 12640,Edgar Elliot,Edgar Elliot,England
 12641,Charlie Elliott,Charlie Elliott,England
@@ -5862,7 +5862,7 @@ cricinfo_id,name_en,wikipedia_title,country
 13187,William Francis,William Francis (cricketer),England
 13190,Reginald Franklin,Reginald Franklin,England
 13191,Walter Franklin,Walter Franklin (cricketer),England
-13192,Guy Franks,,England
+13192,Guy Franks,Guy Franks,England
 13193,Neville Fraser,Neville Fraser,
 13194,David Fraser-Darling,David Fraser-Darling,England
 13195,Charles Frazer,Charles Frazer (cricketer),
@@ -6805,7 +6805,7 @@ cricinfo_id,name_en,wikipedia_title,country
 14924,Herbert Homer,Herbert Homer,England
 14925,David Hone,David Hone,Australia
 14930,John Cockburn-Hood,John Cockburn-Hood,Australia
-14931,William Hood,William Hood (cricketer),
+14931,William Nelson Hood,William Hood (cricketer),England
 14932,Ron Hooker,Ron Hooker,England
 14934,Charles Hooman,Charles Hooman,England
 14935,Mike Hooper,Mike Hooper (cricketer),England
@@ -12180,7 +12180,7 @@ cricinfo_id,name_en,wikipedia_title,country
 25812,Stuart Saunders,Stuart Saunders (Canadian cricketer),Canada
 25813,Henry Sayen,Henry Sayen,United States of America
 25814,Henry Scattergood,Henry Scattergood,United States of America
-25816,Walter Scott,Walter Scott (American cricketer),
+25816,Walter Scott,Walter Scott (American cricketer),United States of America
 25824,John Thayer,John B. Thayer,United States of America
 25847,Arthur Wood,Arthur Wood (American cricketer),England
 25848,Herbert Wookey,Herbert Wookey,
@@ -16664,7 +16664,7 @@ cricinfo_id,name_en,wikipedia_title,country
 42324,Pervez Sajjad,Pervez Sajjad,Pakistan
 42325,Pervez Aziz,Pervez Aziz,
 42327,Ghulam Pasha,Ghulam Pasha,Pakistan
-42337,Syed Shah Mardan Shah-II,Pir of Pagaro VII,Pakistan
+42337,Syed Shah Mardan Shah-II,Pir Pagara VII,Pakistan
 42340,Zafar Iqbal,Zafar Iqbal (umpire),Pakistan
 42362,Qasim Umar,Qasim Umar,Pakistan
 42371,Qaiser Waheed,Qaiser Waheed,
@@ -18047,7 +18047,7 @@ cricinfo_id,name_en,wikipedia_title,country
 46843,Ricey Phillips,Ricey Phillips,
 46851,Charles Pope,Charles Pope (South African cricketer),
 46852,Kenneth Postman,Kenneth Postman,
-46854,Guy Preston,Guy Preston,
+46854,Guy Preston,Guy Preston (cricketer),
 46855,Donnie Preston,Donnie Preston,
 46857,Denham Price,Denham Price,South Africa
 46858,Justin Price,Justin Price (cricketer),
@@ -18991,7 +18991,7 @@ cricinfo_id,name_en,wikipedia_title,country
 51108,Hamish Anthony,Hamish Anthony,West Indies
 51110,Keith Arthurton,Keith Arthurton,
 51111,Nyron Asgarali,Nyron Asgarali,
-51112,Eric Atkinson,Eric Atkinson,West Indies
+51112,Eric Atkinson,Eric Atkinson (cricketer),West Indies
 51113,Richard Austin,Richard Austin (cricketer),West Indies
 51115,Zaheer Ali,Zaheer Ali,
 51118,Camilus Alexander,Camilus Alexander,
@@ -23456,7 +23456,7 @@ cricinfo_id,name_en,wikipedia_title,country
 333029,McLaren Smith,McLaren Smith,Bermuda
 333030,Sheldon John,Sheldon John,West Indies
 333032,Kwesi Sinclair,Kwesi Sinclair,West Indies
-333033,Dorian Auguiste,Dorian Auguiste,West Indies
+333033,Dorian Auguiste,,West Indies
 333034,Marlon Bryan,Marlon Bryan,Cayman Islands
 333035,Alistair Ifill,Alistair Ifill,
 333043,Quinton Boatswain,Quinton Boatswain,West Indies
@@ -24288,7 +24288,7 @@ cricinfo_id,name_en,wikipedia_title,country
 412321,Stuart Chalmers,Stuart Chalmers,Scotland
 412593,Abhijit Deshmukh,Abhijit Deshmukh (umpire),India
 412606,Philip Ashton,Philip Ashton (cricketer),England
-412609,Tom Probert,Tom Probert,England
+412609,Tom Probert,Thomas Probert,England
 412613,Paul Higham,Paul Higham,
 412616,Tom Bryan,Tom Bryan,
 413099,Calum Haggett,Calum Haggett,England
@@ -27805,7 +27805,7 @@ cricinfo_id,name_en,wikipedia_title,country
 920879,Salman Zaib,Salman Zaib,
 921509,Ibrahim Zadran,Ibrahim Zadran,Afghanistan
 921707,Saddam Hossain,"Saddam Hossain (Bangladeshi cricketer, born 1995)",Bangladesh
-922481,Laura Wolvaardt,Laura Wolvaardt,
+922481,Laura Wolvaardt,Laura Wolvaardt,South Africa
 922491,Nyasha Gwanzura,Nyasha Gwanzura,
 922493,Anesu Mushangwe,Anesu Mushangwe,
 922757,Rajesh Dhuper,Rajesh Dhuper,India
@@ -29411,6 +29411,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1124836,Sajid Rehman,Sajid Rehman,
 1124851,Ammad Alam,Ammad Alam,
 1124853,Graeme Beghin,Graeme Beghin,New Zealand
+1125053,Alexandra Candler,,South Africa
 1125059,Natalia Pervaiz,Natalia Pervaiz,Pakistan
 1125090,Arun Chaprana,Arun Chaprana,
 1125094,Vikash Mohan,Vikash Mohan (Indian cricketer),India
@@ -29646,7 +29647,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1137262,Azam Khan,"Azam Khan (cricketer, born 1998)",
 1137279,Jonathan Cook,Jonathan Cook (cricketer),Australia
 1137283,Tom Rogers,"Tom Rogers (cricketer, born 1999)",
-1137543,Eliz-Mari Marx,Eliz-Mari Marx,
+1137543,Eliz-Mari Marx,Eliz-Mari Marx,South Africa
 1137677,Sachika Udara,Sachika Udara,
 1137683,Amila Madusanka,,Sri Lanka
 1137722,Poorna Charuka,Poorna Charuka,Sri Lanka
@@ -30553,7 +30554,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1188640,Walid Ghauri,Walid Ghauri,Norway
 1188641,Khizer Ahmed,Khizer Ahmed,Norway
 1188721,Nazakat Ali,Nazakat Ali,Norway
-1189129,Aamir Ali,Aamir Ali (cricketer),Pakistan
+1189129,Aamir Ali,Aamir Ali Thaheem,Pakistan
 1189295,Nhlanhla Dlamini,Nhlanhla Dlamini (cricketer),
 1189310,Prosscovia Alako,,Uganda
 1189878,Matt Ford,Matt Ford (cricketer),
@@ -30647,6 +30648,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1198498,Nitin Bathi,Nitin Bathi,
 1198719,Nerela Ila,Nerela Ila,Papua New Guinea
 1198946,Ramesh Satheesan,Ramesh Satheesan,
+1199281,Salil Arora,Salil Arora,India
 1199304,Jayden Seales,Jayden Seales,
 1199307,Jalarnie Seales,Jalarnie Seales,
 1199393,Abdul Wahid Bangalzai,Abdul Bangalzai,Pakistan
@@ -30772,6 +30774,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1205559,Mohammad Haris,Mohammad Haris,Pakistan
 1205978,Odain McCatty,Odain McCatty,
 1205981,Corey Rocchiccioli,Corey Rocchiccioli,
+1205995,Nthabiseng Nini,,South Africa
 1206025,Kushal Kakad,Kushal Kakad,
 1206026,Kilco Marak,Kilco Marak,
 1206027,Uday Kumar Abhay,Uday Kumar Abhay,
@@ -30921,7 +30924,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1211754,Lakhan Raja,Lakhan Raja,
 1211767,Tilak Bhandari,Tilak Bhandari,
 1211808,Karam Dharmendra,Karam Dharmendra,
-1211825,William O’Rourke,Will O'Rourke (cricketer),
+1211825,William O’Rourke,Will O'Rourke,
 1211946,Shabbir Khan,Shabbir Khan,
 1211949,Kanishka Madhushanka,Kanishka Madhushanka,
 1211950,Pramodh Kumara,Pramodh Kumara,
@@ -31605,6 +31608,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1343907,Mahfuzur Rahman Rabby,Mahfuzur Rahman Rabby,Bangladesh
 1343909,Maruf Mridha,Maruf Mridha,Bangladesh
 1343910,Iqbal Hossain Emon,Iqbal Hossain Emon,
+1344015,,,South Africa
 1344400,Sourav Kanoja,Sourav Kanojia,
 1344430,Lucy Barnett,Lucy Barnett,Isle of Man
 1344776,Hazrat Bilal,,United Arab Emirates
@@ -31767,6 +31771,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1402359,Jahandad Khan,Jahandad Khan (cricketer),Pakistan
 1402614,Aanliya Cheeran,Aanliya Cheeran,Australia
 1403089,Jediah Blades,Jediah Blades,
+1403153,Arshin Kulkarni,Arshin Kulkarni,India
 1403197,Prashant Veer,Prashant Veer,
 1403205,Sepichem Jingru,,
 1403210,Sharman Nigrodh,,
@@ -31868,7 +31873,9 @@ cricinfo_id,name_en,wikipedia_title,country
 1451383,Balage Dilruksha,,South Korea
 1451384,Fazil Muhammad,,South Korea
 1451385,Saurabh Kumar,,South Korea
+1451587,,JJ Basson,South Africa
 1451773,Hayden Schiller,Hayden Schiller,
+1451774,Harry Hoekstra,Harry Hoekstra,
 1451793,Oliver Patterson,Oli Patterson,Australia
 1452455,Ayush Mhatre,Ayush Mhatre,India
 1452666,Zara Mohammad,,Sweden
@@ -31876,6 +31883,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1452796,Mikayla Wrigley,Mikayla Wrigley,
 1453529,Lily Bassingthwaighte,Lily Bassingthwaighte,Australia
 1453943,Hardik Varma,,
+1454578,Kodimela Himateja,Kodimela Himateja,
 1454594,Tejaswi Jaiswal,Tejaswi Jaiswal,India
 1454732,Ruby Strange,Ruby Strange,Australia
 1454734,Lucinda Bourke,Lucinda Bourke,
@@ -31896,6 +31904,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1459392,Kartik Sharma,Kartik Sharma,
 1459631,,Jaydon Brooker,South Africa
 1460190,Sidharth Sankar,,Saudi Arabia
+1460378,Kartik Chadha,Kartik Chadha,
 1460385,Madhav Tiwari,,India
 1460388,Vignesh Puthur,Vignesh Puthur,India
 1460551,Khuzaima Tanveer,Khuzaima Tanveer,
@@ -31911,6 +31920,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1469030,Phoebe Brett,Phoebe Brett,
 1469034,Grace Thompson,Grace Thompson (cricketer),
 1469035,Trudy Johnson,Trudy Johnson,
+1469040,Mieke van Voorst,Mieke van Voorst,
 1469223,Marcus Bean,Marcus Bean (cricketer),Australia
 1471156,Asif Shaikh,,Bahrain
 1471900,Suryansh Gulecha,,Singapore
@@ -31928,7 +31938,7 @@ cricinfo_id,name_en,wikipedia_title,country
 1484957,Abhishek Anand,Abhishek Anand (cricketer),
 1485781,Simona Yordanova,,Bulgaria
 1486314,Millie Taylor,Millie Taylor,
-1486804,Ayaka Kato-Stafford,Ayaka Kato-Stafford,
+1486804,Ayaka Kato-Stafford,Ayaka Kato-Stafford,Japan
 1486913,Malyun Mohamed Yusuf,,Sweden
 1488295,Euless Chiralile,,Malawi
 1488296,Eva Kabwere,,Malawi
@@ -31969,13 +31979,16 @@ cricinfo_id,name_en,wikipedia_title,country
 1511531,Anvay Dravid,Anvay Dravid,
 1512023,Jake Scott,Jake Scott (cricketer),
 1512065,Asif Javed,,Bahrain
+1513140,Deeya Yadav,Deeya Yadav,
 1513147,Medhavi Bidhuri,,India
 1514748,Gede Wiguna,,Indonesia
 1515069,Sameer Minhas,Sameer Minhas,
 1515147,Muhammad Akram,,Malaysia
+1515305,Siddharth Joon,Siddharth Joon,India
 1523013,Shahzeb Afridi,,Qatar
 1523042,Jordan Quiggin,Jordan Quiggin,Australia
 1525769,Shujaat Rasool,,Bahrain
+1526007,Eboni Brathwaite,Eboni Brathwaite,
 1527211,Prashant Madhukar,,Malaysia
 1527496,Inshaf Farook,,Lesotho
 1530775,Ida Bagus Nara,,Indonesia
@@ -31994,10 +32007,12 @@ cricinfo_id,name_en,wikipedia_title,country
 1539955,Alinafe Kawirawira,,Malawi
 1540489,Phatummakan Donkaew,,Thailand
 1540549,Yashbardhan Chauhan,Yashbardhan Chauhan,
+1540626,Pratyush Kumar,"Pratyush Kumar (cricketer, born 2007)",
 1540861,Aruesanan Wichakam,,Thailand
 1541242,Pattarapol Jirapatananukul,,Thailand
 1542004,Rohit Sharma,,Indonesia
 1543021,Deya Stefanova,,Bulgaria
+1544190,Mohit Ulva,Mohit Ulva,
 1544578,Nicholas Sonne-Rudd,,Denmark
 1547475,Amaish Rana,,Bahrain
 1550777,Florence Hira,,Austria
@@ -32034,3 +32049,4 @@ cricinfo_id,name_en,wikipedia_title,country
 1558511,Suchitra Raikwar,,Romania
 1558512,Ramona Mircea,,Romania
 1559427,Dauncey Tom,,Papua New Guinea
+3995926,,,Poland
