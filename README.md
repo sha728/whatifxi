@@ -73,10 +73,11 @@ uv run gully-pipeline auction2026                 # IPL 2026 auction + retention
 uv run gully-pipeline auction2027                 # the same for IPL 2027, with corrections from Wisden
 uv run pytest
 
-# Weekly refresh (from the repo root): download -> parse -> names -> build -> styles -> build -> load
-.\scripts\refresh-data.ps1             # run now; log in pipeline/data/refresh-logs/
-.\scripts\refresh-data.ps1 -Register   # every Monday 06:00 via Windows Task Scheduler (-Unregister to stop)
-# It only updates the local database; push to the live site with .\api\scripts\copy_db.ps1
+# Nightly update (from the repo root): new matches from Cricsheet, changed rows to the live site
+.\scripts\refresh-data.ps1             # refresh this PC's database only; log in pipeline/data/refresh-logs/
+.\scripts\refresh-data.ps1 -SaveLink   # once: save the live database's address, encrypted
+.\scripts\refresh-data.ps1 -Nightly    # update the live site now
+.\scripts\refresh-data.ps1 -Register   # the same every day at 06:00 via Windows Task Scheduler (-Unregister to stop)
 
 # API
 cd ../api

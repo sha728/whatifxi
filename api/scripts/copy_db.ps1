@@ -20,8 +20,10 @@
 #   -Replace  drops and rebuilds the player tables: needed once after their columns change
 #   -Fresh    copies the whole database (app tables empty), for setting up a new target
 #   -Pause    seconds between batches (default 10)
+#   -RecordsOnly  leave rows where only estimates moved (see copy_changes.sql): a few
+#             thousand rows after a day's matches, not a few hundred thousand
 # -Ssh always rebuilds them.
-param([string]$Target, [string]$Ssh, [string]$Key, [switch]$Replace, [switch]$Fresh, [int]$Pause = 10)
+param([string]$Target, [string]$Ssh, [string]$Key, [switch]$Replace, [switch]$Fresh, [switch]$RecordsOnly, [int]$Pause = 10)
 
 # No -Target: ask for it (input hidden, never echoed), so nothing secret is typed on
 # the command line or kept in the shell history.
@@ -49,7 +51,7 @@ if (-not ($Ssh -or $Replace -or $Fresh)) {
 
     # The psql script for one part of the job (see copy_changes.sql).
     function New-CopyScript([string]$Part, [string[]]$Tables) {
-        docker exec $container psql -U gully11 -d gully11 -v ON_ERROR_STOP=1 -q -At -v "tables=$($Tables -join ',')" -v "part=$Part" -f /tmp/copy/copy_changes.sql -o "/tmp/copy/$Part.sql"
+        docker exec $container psql -U gully11 -d gully11 -v ON_ERROR_STOP=1 -q -At -v "tables=$($Tables -join ',')" -v "part=$Part" -v "records=$([int][bool]$RecordsOnly)" -f /tmp/copy/copy_changes.sql -o "/tmp/copy/$Part.sql"
         if ($LASTEXITCODE -ne 0) { throw "preparing the copy failed" }
     }
     # Runs a script on the target. Every script is safe to repeat.
