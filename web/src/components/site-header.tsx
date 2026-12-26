@@ -13,9 +13,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useSteadyTransition } from "@/lib/use-steady-transition";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+// `short`: what fits in the bar until the window is wide; the phone menu has the full name.
+const NAV: { href: string; label: string; short?: string }[] = [
   { href: "/players", label: "Players" },
   { href: "/compare", label: "Head to head" },
+  { href: "/lab", label: "What If Lab", short: "Lab" },
   { href: "/xi", label: "XI Builder" },
   { href: "/auction", label: "Auction" },
   { href: "/venues", label: "Grounds" },
@@ -50,12 +52,12 @@ export function SiteHeader() {
               key={n.href}
               href={n.href}
               className={cn(
-                "relative px-1.5 py-1.5 font-mono lg:px-2.5 text-xs tracking-wide whitespace-nowrap uppercase transition-colors",
+                "relative px-1 py-1.5 font-mono lg:px-2.5 text-xs tracking-wide whitespace-nowrap uppercase transition-colors",
                 active(n.href) ? "text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {n.label}
-              {active(n.href) && <span className="absolute inset-x-1.5 -bottom-[13px] h-0.5 bg-signal lg:inset-x-2.5" />}
+              {n.short ? <><span className="2xl:hidden">{n.short}</span><span className="hidden 2xl:inline">{n.label}</span></> : n.label}
+              {active(n.href) && <span className="absolute inset-x-1 -bottom-[13px] h-0.5 bg-signal lg:inset-x-2.5" />}
             </Link>
           ))}
         </nav>

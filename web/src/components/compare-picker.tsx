@@ -13,9 +13,9 @@ import { displayName, FORMAT_LABEL, formatsFor, genderOf, type Format, type Gend
 import { pairPath } from "@/lib/pairs";
 import { cn } from "@/lib/utils";
 
-type P = { id: string; name: string } | null;
+export type P = { id: string; name: string } | null;
 
-function PlayerSlot({ label, tone, value, onChange, gender }: {
+export function PlayerSlot({ label, tone, value, onChange, gender }: {
   label: string; tone: "a" | "b"; value: P; onChange: (p: P) => void; gender: Gender;
 }) {
   const [open, setOpen] = useState(false);

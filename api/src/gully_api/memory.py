@@ -26,7 +26,7 @@ MAX_BYTES = 64 * 1024 * 1024    # Render's free plan has 512 MB for the whole AP
 
 # Only answers made purely from the player data: never games, drafts, auctions or reports.
 _PLAYER = r"/players/[^/]+(/(splits|ranks|rivals))?"
-_DATA = re.compile(rf"^/api/v1({_PLAYER}|/players|/compare|/compare/popular|/h2h|/venues(/[^/]+)?|/sitemap|/meta/coverage)$")
+_DATA = re.compile(rf"^/api/v1({_PLAYER}|/players|/compare|/compare/popular|/h2h|/lab/duel|/venues(/[^/]+)?|/sitemap|/meta/coverage)$")
 
 _clearers: list[Callable[[], None]] = []
 _lock = threading.Lock()
