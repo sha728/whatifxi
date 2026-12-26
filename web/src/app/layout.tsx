@@ -34,7 +34,7 @@ const mono = localFont({
 // Footer columns: the stats side and the games side of the site, and the site itself.
 const FOOTER = [
   { title: "Stats", links: [["/players", "Players"], ["/compare", "Head to head"], ["/venues", "Grounds"], ["/methodology", "How the numbers work"]] },
-  { title: "Games", links: [["/xi", "XI Builder"], ["/xi/leaderboard", "Today's XI"], ["/auction", "Auction"], ["/auction?mode=squads", "Season"]] },
+  { title: "Games", links: [["/lab", "What If Lab"], ["/xi", "XI Builder"], ["/xi/leaderboard", "Today's XI"], ["/auction", "Auction"], ["/auction?mode=squads", "Season"]] },
   { title: "Site", links: [["/about", "About"], ["/contact", "Contact"], ["/terms", "Terms and privacy"]] },
 ] as const;
 

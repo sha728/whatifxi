@@ -3,7 +3,7 @@ import { API_URL } from "../playwright.config";
 
 // Every top-level page loads, has its heading, logs no errors, and fits the screen
 // (this file also runs on a phone-sized viewport).
-const PAGES = ["/", "/players", "/compare", "/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88", "/venues", "/xi", "/xi/leaderboard", "/auction"];
+const PAGES = ["/", "/players", "/compare", "/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88", "/venues", "/lab", "/lab?bat=ba607b88&bowl=462411b3&stage=death", "/xi", "/xi/leaderboard", "/auction"];
 
 for (const path of PAGES) {
   test(`${path} loads cleanly`, async ({ page }) => {
