@@ -73,7 +73,24 @@ waits on the API for it.
 
 ## Updating the data
 
-Run the pipeline locally, then `copy_db.ps1` again (without `-Fresh`). It
+`scripts\refresh-data.ps1 -Nightly` does all of this every day at 06:00, or when the PC
+is next on, once set up:
+
+```powershell
+.\scripts\refresh-data.ps1 -SaveLink   # paste the Aiven Service URI (hidden, kept encrypted)
+.\scripts\refresh-data.ps1 -Register
+```
+
+It stops at once if Cricsheet has nothing new. Most nights it sends only rows whose
+records changed; once a week it also looks up new players' names and styles and sends the
+estimates (Impact, Wins added, expected outcomes), which shift a little for everyone with
+every match. It sends nothing if matches or players
+seem to have gone missing, if a recount of ten players from the raw files disagrees, or
+if the folder's data code isn't the same as on main. After a failure it shows a Windows
+notification and tries again the next day. If the Aiven password changes, run
+`-SaveLink` again.
+
+By hand: run the pipeline locally, then `copy_db.ps1` again (without `-Fresh`). It
 compares the player-data tables on your PC and sends only the rows that changed, in
 small steps, so the site keeps working and the 1 GB plan isn't filled by a second copy.
 If Aiven drops the connection it waits and carries on; running it again after a failure

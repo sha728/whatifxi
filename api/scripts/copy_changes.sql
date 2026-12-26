@@ -1,6 +1,6 @@
 -- Writes the psql scripts that copy_db.ps1 runs, from the local tables' own columns and
 -- keys, so there is nothing here to keep in step with the schema.
---   psql -At -v tables="players,venues,..." -v part=pull|diff|put|tidy|del -f copy_changes.sql
+--   psql -At -v tables="players,venues,..." -v part=pull|diff|put|tidy|del -v records=0|1 -f copy_changes.sql
 -- pull: run on the target. Its rows to files in /tmp/copy: a plain read, no space needed.
 -- diff: run locally. Compares those files with the local tables and writes, per table,
 --       the rows to put and the keys to delete.
@@ -9,13 +9,18 @@
 -- del:  run on the target, one table at a time.
 -- Decimals that differ only past the 5th digit count as the same: the build adds them up
 -- in a different order each time, which would otherwise make every row look changed.
+-- records=1: rows where only estimates moved count as the same too. Those columns (Impact,
+-- Wins added, expected outcomes) come from models fitted on every match, so each new match
+-- nudges them for nearly every player, by a little. A row that is sent carries them all.
 WITH wanted AS (
     SELECT name, n, 'public.' || quote_ident(name) AS live, 'copy_old.' || quote_ident(name) AS old
     FROM unnest(string_to_array(:'tables', ',')) WITH ORDINALITY AS t(name, n)
 ), cols AS (
     SELECT w.name, string_agg(quote_ident(a.attname), ', ' ORDER BY a.attnum) AS list,
            string_agg(format('%1$s = excluded.%1$s', quote_ident(a.attname)), ', ' ORDER BY a.attnum) AS sets,
-           string_agg(CASE WHEN a.atttypid = 'float8'::regtype
+           string_agg(CASE WHEN :'records' = '1' AND a.atttypid = 'float8'::regtype
+                    AND a.attname ~ '^(l?exp_|x_|wpa_|impact_|runs_saved$)' THEN 'true'
+               WHEN a.atttypid = 'float8'::regtype
                THEN format('(o.%1$s = l.%1$s OR abs(o.%1$s - l.%1$s) <= 1e-5 * abs(l.%1$s) OR (o.%1$s IS NULL AND l.%1$s IS NULL))', quote_ident(a.attname))
                ELSE format('o.%1$s IS NOT DISTINCT FROM l.%1$s', quote_ident(a.attname)) END, ' AND ' ORDER BY a.attnum) AS same
     FROM wanted w JOIN pg_attribute a ON a.attrelid = w.live::regclass AND a.attnum > 0 AND NOT a.attisdropped
