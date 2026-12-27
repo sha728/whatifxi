@@ -47,6 +47,10 @@ export default async function Methodology() {
             Player pages say so where it can matter.
           </P>
           <P>
+            Women&apos;s internationals are close to complete from 2017, but most ODIs and many T20Is before then are missing. Mithali Raj, for one, played 232 ODIs, and far
+            fewer are counted here. The WPL is complete. Pages of players who began before 2017 say so.
+          </P>
+          <P>
             Full names, Wikipedia links, nationality for uncapped players, batting hands and bowling styles come from Wikidata and Wikipedia.
             {about && about.portraits > 0 && <> Photos ({fmt(about.portraits)} players) are freely licensed images on Wikimedia Commons, loaded from Commons and shown with their author and licence.</>}
           </P>
