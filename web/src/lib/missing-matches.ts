@@ -18,6 +18,14 @@ const FIRST_MET: Partial<Record<Format, Record<string, number>>> = {
   },
 };
 
+/** Women's internationals are close to complete from this year. Before it Cricsheet lists 536
+ * women's ODIs since 2002 as missing, and has 97 (checked December 2026); it doesn't list
+ * T20Is, but careers that began earlier fall well short of the official counts. */
+const WOMENS_FROM = 2017;
+const WOMENS: Partial<Record<Format, string>> = {
+  "W-ODI": "Most women's ODIs", "W-T20I": "Many women's T20Is", "W-T20": "Many women's T20Is",      // all T20 includes T20Is
+};
+
 /** A season's last year: "2009/10" is 2010. */
 const endYear = (season: string) => {
   const [start, end] = season.split("/");
@@ -25,12 +33,20 @@ const endYear = (season: string) => {
 };
 
 /** Which matches may be missing from the figures shown for this format, or null. We can't
- * tell who played in them, only whose side had met Afghanistan by the end of their career.
- * `affects`: false when the format on screen is complete without them (an Afghan player's IPL). */
-export function missingMatches({ player, teams }: PlayerProfile, format: Format | undefined): { what: string; affects: boolean } | null {
-  if (player.country === "Afghanistan" && player.gender === "male") return { what: "Matches for Afghanistan", affects: format !== "IPL" };
+ * tell who played in them, only whose side had met Afghanistan by the end of their career,
+ * or which women were already playing for their country in the years with gaps.
+ * `effect`: what it does to the figures; none when the format on screen is complete without
+ * them (an Afghan player's IPL). */
+export function missingMatches({ player, teams }: PlayerProfile, format: Format | undefined): { what: string; effect?: string } | null {
+  const differ = "figures here can differ from official ones";
+  if (player.gender === "female") {
+    const what = format && WOMENS[format];
+    const began = (teams ?? []).some((t) => (t.format === "W-ODI" || t.format === "W-T20I") && Number(t.first.slice(0, 4)) < WOMENS_FROM);
+    return what && began ? { what: `${what} before ${WOMENS_FROM}`, effect: "career totals here can be well below official ones" } : null;
+  }
+  if (player.country === "Afghanistan") return { what: "Matches for Afghanistan", effect: format === "IPL" ? undefined : differ };
   const own = format === "T20" ? "T20I" : format;   // all T20 includes T20Is
   const met = own && FIRST_MET[own];
   if (!met) return null;
-  return (teams ?? []).some((t) => t.format === own && endYear(t.last) >= met[t.team]) ? { what: `${own}s against Afghanistan`, affects: true } : null;
+  return (teams ?? []).some((t) => t.format === own && endYear(t.last) >= met[t.team]) ? { what: `${own}s against Afghanistan`, effect: differ } : null;
 }

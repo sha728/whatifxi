@@ -24,7 +24,7 @@ import {
   api, displayName, FAMILY, fmt, FORMAT_LABEL, FORMATS, headline, IMPACT_KEYS, mainFormat, NotFound, overs, ROLE_LABEL,
   type Format, type FormatStats, type PlayerProfile, type Ranks, type Rivals, type Splits, type VenueSplit,
 } from "@/lib/api";
-import { missingMatches } from "@/lib/afghanistan";
+import { missingMatches } from "@/lib/missing-matches";
 import { jsonLd, pageMeta, SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -228,7 +228,7 @@ export default async function PlayerPage({ params, searchParams }: Props) {
               <Scoreboard items={board} />
               {missing && (
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                  {missing.what} aren&apos;t counted: our ball-by-ball source has no record of them{missing.affects && ", so figures here can differ from official ones"}.{" "}
+                  {missing.what} aren&apos;t counted: our ball-by-ball source has no record of them{missing.effect && `, so ${missing.effect}`}.{" "}
                   <Link href="/methodology" className="underline underline-offset-4 hover:text-signal">Where the numbers come from</Link>
                 </p>
               )}

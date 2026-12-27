@@ -115,6 +115,23 @@ test("profiles say when Afghanistan matches are missing, and only then", async (
   }
 });
 
+test("women's profiles say when early matches are missing, and only then", async ({ page }) => {
+  const note = page.getByText("aren't counted: our ball-by-ball source has no record of them");
+  const open = (path: string) => page.goto(`/players/${path}`, { waitUntil: "domcontentloaded" });
+  // Mithali Raj began long before 2017.
+  for (const [format, text] of [["W-ODI", "Most women's ODIs before 2017"], ["W-T20I", "Many women's T20Is before 2017"], ["W-T20", "Many women's T20Is before 2017"]]) {
+    await open(`ec2269dc?format=${format}`);
+    await expect(note).toContainText(text);
+    await expect(note).toContainText("well below official ones");
+  }
+  // Not Smriti Mandhana's WPL, nor Shafali Verma, who began in 2019.
+  for (const path of ["5d2eda89?format=WPL", "d8f59089?format=W-T20I"]) {
+    await open(path);
+    await expect(page.locator("#overview")).toBeVisible();
+    await expect(note).toHaveCount(0);
+  }
+});
+
 test("the comparison chart's labels fit beside it", async ({ page }) => {
   await page.goto("/compare/steve-smith-vs-virat-kohli-30a45b23-ba607b88?format=Test", { waitUntil: "domcontentloaded" });
   const labels = page.locator(".recharts-polar-angle-axis-tick text");
