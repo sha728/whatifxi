@@ -22,8 +22,9 @@
 #   -Pause <seconds>    between batches (see copy_db.ps1)
 #
 # Needs Docker Desktop running (local Postgres) and WIKIMEDIA_CONTACT in .env.
-# Each run that does something writes a log to pipeline\data\refresh-logs\; a scheduled run
-# that fails also shows a Windows notification.
+# Each run that does something writes a log to pipeline\data\refresh-logs\, and
+# last-nightly.txt there says how the latest nightly run ended, even when there was nothing
+# new. A scheduled run that fails also shows a Windows notification.
 param([switch]$Register, [switch]$Unregister, [switch]$SaveLink, [switch]$Nightly, [string]$Target, [int]$Pause = 10)
 
 $ErrorActionPreference = "Stop"
@@ -53,8 +54,10 @@ if ($Unregister) {
 }
 if ($Register) {
     if (-not (Test-Path $linkFile)) { throw "Save the live database's address first: .\scripts\refresh-data.ps1 -SaveLink" }
-    $action = New-ScheduledTaskAction -Execute "powershell.exe" `
-        -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Nightly" -WorkingDirectory $repo
+    # conhost --headless: no window at all. -WindowStyle Hidden still leaves a minimised one
+    # where Windows Terminal is the default, and closing that stops the run half-way.
+    $action = New-ScheduledTaskAction -Execute "conhost.exe" `
+        -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Nightly" -WorkingDirectory $repo
     $trigger = New-ScheduledTaskTrigger -Daily -At 6am
     # Run as soon as possible after a missed start (PC off at 06:00), only on mains power is not required.
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
@@ -87,8 +90,13 @@ function Write-Log([string]$msg) {
     Add-Content -Path $log -Value $line -Encoding utf8
 }
 
+function Set-Last([string]$msg) {
+    if ($Nightly) { Set-Content (Join-Path $logDir "last-nightly.txt") ("{0:yyyy-MM-dd HH:mm}  {1}" -f (Get-Date), $msg) -Encoding utf8 }
+}
+
 function Stop-Refresh([string]$msg) {
     Write-Log "FAILED: $msg"
+    Set-Last "FAILED: $msg"
     if ($Nightly -and -not $Target) {
         # Nobody is watching a scheduled run, so say it on the screen too.
         try {
@@ -122,6 +130,7 @@ function Invoke-Step([string]$name, [string[]]$pipelineArgs) {
     Write-Log ("   done in {0:N0}s" -f ((Get-Date) - $t0).TotalSeconds)
 }
 
+Set-Last "Started. If this is still here an hour later, the run was cut off."
 if ($Nightly) {
     if (-not $Target) {
         if (-not (Test-Path $linkFile)) { Stop-Refresh "The live database's address isn't saved. Run: .\scripts\refresh-data.ps1 -SaveLink" }
@@ -140,7 +149,9 @@ if ($Nightly) {
     }
     if (-not $fileDate) { Stop-Refresh "Cricsheet didn't answer: $why" }
     if ($state.file -eq $fileDate -and $state.to -eq $to) {
-        Write-Output "Nothing new: Cricsheet's file is still the one from $fileDate."
+        $msg = "Nothing new: Cricsheet's file is still the one from $fileDate."
+        Set-Last $msg
+        Write-Output $msg
         exit 0
     }
 }
@@ -235,3 +246,4 @@ Write-Log ("   done in {0:N0}s" -f ((Get-Date) - $t0).TotalSeconds)
 $state = [pscustomobject]@{ file = $fileDate; to = $to; weekly = $(if ($weekly) { (Get-Date).ToString("s") } else { $state.weekly }) }
 $state | ConvertTo-Json | Set-Content $stateFile -Encoding ascii
 Write-Log "Done. The $to database is up to date."
+Set-Last "Done. The $to database is up to date; log: $log"
