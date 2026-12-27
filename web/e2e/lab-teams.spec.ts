@@ -97,3 +97,49 @@ test("name a side, play, read the scores and share the series", async ({ page, c
   await expect(result.getByRole("heading")).toHaveText(said, { ignoreCase: true });
   await expect(page).toHaveTitle(/Dad's XI v Chennai Super Kings/);
 });
+
+test("play a classic in one tap", async ({ page }) => {
+  await page.goto("/lab/teams");
+  await page.getByRole("button", { name: "India 2011 v Australia 2003" }).click();
+  await page.waitForURL(/seed=\d+/);
+  await expect(page.getByRole("region", { name: "Result" })).toContainText(/India 2011 win|Australia 2003 win|All square/);
+  // A side of your own made from it keeps everyone as they were that year.
+  await page.getByRole("combobox", { name: "Virat Kohli bats at" }).click();
+  await page.getByRole("option", { name: "1", exact: true }).click();
+  await expect(page.getByRole("group", { name: "XI 1" }).getByRole("listitem").first()).toContainText(/Virat Kohli.*2011/);
+});
+
+test("drag a player up the order", async ({ page }) => {
+  await page.goto("/lab/teams");
+  const rows = page.getByRole("group", { name: "Mumbai Indians" }).getByRole("listitem");
+  const mine = page.getByRole("group", { name: "XI 1" }).getByRole("listitem");
+  const second = (await rows.nth(1).getByRole("link").innerText()).trim();
+  const fourth = (await rows.nth(3).getByRole("link").innerText()).trim();
+  const grip = rows.nth(3).getByTitle("Drag to reorder");
+  await grip.scrollIntoViewIfNeeded();
+  const from = (await grip.boundingBox())!;
+  const to = (await rows.nth(1).boundingBox())!;
+  await page.mouse.move(from.x + 10, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(mine.nth(1)).toContainText(fourth);
+  await expect(mine.nth(2)).toContainText(second);
+});
+
+test("choose the ground and who bats first", async ({ page }) => {
+  await page.goto("/lab/teams");
+  await expect(page.getByRole("combobox", { name: "Ground" })).toHaveCount(0);
+  await page.getByRole("button", { name: "More choices" }).click();
+  await page.getByRole("combobox", { name: "Ground" }).click();
+  await page.getByRole("option", { name: /Wankhede Stadium/ }).click();
+  await page.waitForURL(/at=/);
+  await page.getByRole("radiogroup", { name: "Bats first" }).getByRole("radio", { name: "Chennai Super Kings" }).click();
+  await page.waitForURL(/first=b/);
+  await page.getByRole("button", { name: "Play best of five" }).click();
+  await page.waitForURL(/seed=\d+/);
+  await expect(page.getByRole("region", { name: "Result" })).toContainText("Played at Wankhede Stadium");
+  await page.getByRole("link", { name: "Watch match 1" }).click();
+  await page.waitForURL(/match\?.*first=b/);
+  await expect(page.getByText(/^Toss:/)).toHaveCount(0);
+});

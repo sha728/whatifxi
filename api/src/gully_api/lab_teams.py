@@ -4,9 +4,11 @@ A side is written as text in the address, so a series can be shared:
   "India:2011"            that year's side: its regulars, the better players first
   "Mumbai Indians:best"   the same from everyone with enough matches for them
   "xi:<slug>"             an XI drafted in the XI Builder
-  "ids:<id>,<id>,..."     any players at all, in the batting order given (fewer than eleven while choosing)
+  "ids:<id>,<id>@2016"    any players at all, in the batting order given (fewer than eleven while
+                          choosing); "@2016" rates that player on that year
 A side someone put together can be given a name (an, bn); it changes nothing else.
-Players are rated on their whole careers, as in the XI Builder, not on that one year. The
+A year's side is rated on that year (sim/years.py), everyone else on their whole career, as
+in the XI Builder. The match can be put on a real ground, and either side sent in to bat. The
 real captain of a past side isn't in our data, so neither side gets a captain's edge.
 Nothing is stored: the same sides and seed play the same series until the player data
 is loaded again."""
@@ -14,8 +16,9 @@ is loaded again."""
 import re
 import zlib
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -25,8 +28,9 @@ from .season.lineup import _normalise, quality, strengths
 from .sim import Team, load_env, simulate_match, simulate_test
 from .sim.awards import player_of_series
 from .sim.profiles import Profile
+from .sim.years import Tally, in_year
 from .xi.service import (
-    DraftError, FORMATS, FULL_MEMBERS, IPL_ALIASES, MAX_OVERSEAS_IPL, _season_year, _summary, profiles,
+    DraftError, FORMATS, FULL_MEMBERS, IPL_ALIASES, IPL_SEASON_YEAR, MAX_OVERSEAS_IPL, _season_year, _summary, profiles,
 )
 
 router = APIRouter(prefix="/lab/teams", tags=["lab"])
@@ -36,11 +40,18 @@ MATCHES = 5
 YEAR_MATCHES = {"Test": 4, "ODI": 6, "T20I": 3, "IPL": 1}
 # Matches for the side to be in the running for its best XI.
 BEST_MATCHES = {"Test": 20, "ODI": 40, "T20I": 20, "IPL": 30}
+# Grounds to choose from: the most used, among those that have staged Tests or the IPL.
+GROUNDS = 30
+# A total moves with boundary rates to this power (scripts/ground_fit.py).
+ELASTICITY = {"IPL": 0.40, "T20I": 0.40, "ODI": 0.42, "Test": 0.38}
+K_GROUND = 15       # matches of "an average ground" behind each ground's record
 MAX_KEEPERS, MAX_BOWLERS, MIN_BOWLING = 2, 5, 5
 
 Side = Annotated[str, Query(max_length=320)]
 # What someone calls a side they put together.
 Name = Annotated[str, Query(max_length=24)]
+Venue = Annotated[str, Query(max_length=80)]
+First = Literal["", "a", "b"]
 Seed = Annotated[int, Query(ge=1, le=999_999)]
 
 
@@ -79,14 +90,18 @@ def _offered(fmt: str, year: int, squad: dict[str, float]) -> bool:
 
 @router.get("")
 def teams(format: LabFormat, conn=Depends(get_conn)) -> dict[str, Any]:
-    """The sides to choose from: each team's years, latest first, and whether it has a best XI."""
+    """What there is to choose from: each team's years, latest first, whether it has a best XI,
+    and the grounds."""
     out = []
     for name, squad in _squads(conn, format).items():
         years = sorted((y for y in squad if y and _offered(format, y, squad[y])), reverse=True)
         if years:
             out.append({"team": name, "years": years, "best": _offered(format, 0, squad[0])})
     order = {n: i for i, n in enumerate(FULL_MEMBERS)}
-    return {"format": format, "teams": sorted(out, key=lambda t: (order.get(t["team"], 0), t["team"]))}
+    grounds = [{"id": g["id"], "name": g["name"], "city": g["city"],
+                "scoring": "high" if g["ratio"] >= 1.03 else "low" if g["ratio"] <= 0.97 else None}
+               for g in _grounds(conn, format)]
+    return {"format": format, "grounds": grounds, "teams": sorted(out, key=lambda t: (order.get(t["team"], 0), t["team"]))}
 
 
 def pick(players: list[dict], overseas_cap: bool) -> list[dict]:
@@ -130,6 +145,8 @@ def _squad_side(conn, fmt: str, team: str, when: str) -> tuple[str, list[str], s
         squad = {i: m for i, m in squad.items() if m >= BEST_MATCHES[fmt]}
     ids = list(squad)
     prof = profiles(conn, fmt, ids)
+    if year:
+        _in_their_year(conn, fmt, prof, dict.fromkeys(ids, year))
     # Some batters are listed as keepers from a few matches with the gloves (Rahul Dravid in
     # Tests): the side's keeper should be someone with stumpings to show for it.
     info = {r["id"]: r for r in conn.execute(
@@ -182,10 +199,10 @@ ROLE_POSITION = {"BAT": 4.0, "WK": 6.0, "AR": 7.0, "BOWL": 10.0}
 def _chosen_side(conn, fmt: str, listed: str) -> tuple[str, list[str], str | None]:
     """Any players at all, batting in the order given. No rules on roles or overseas
     players: what if is the point. Without a keeper, the last batter takes the gloves."""
-    ids = [i for i in listed.split(",") if i]
+    ids = list(_asked_years(listed))
     if len(ids) > 11:
         raise HTTPException(422, "A side is eleven players.")
-    if len(set(ids)) != len(ids):
+    if len(ids) < sum(bool(i) for i in listed.split(",")):
         raise HTTPException(422, "The same player can't be in a side twice.")
     known = {r["id"]: r for r in conn.execute(
         "SELECT p.id, p.role, p.gender, coalesce(s.stumpings, 0) AS stumpings FROM players p "
@@ -202,7 +219,72 @@ def _chosen_side(conn, fmt: str, listed: str) -> tuple[str, list[str], str | Non
     return OWN, ids, keeper
 
 
-def _side(conn, fmt: str, key: str) -> tuple[str, list[Profile], str | None]:
+def _asked_years(listed: str) -> dict[str, int | None]:
+    """player -> the year asked for them, from "<id>,<id>@2016"."""
+    out: dict[str, int | None] = {}
+    for part in filter(None, listed.split(",")):
+        pid, _, year = part.partition("@")
+        if year and not re.fullmatch(r"[12]\d{3}", year, re.ASCII):
+            raise HTTPException(422, "That isn't a year.")
+        out[pid] = int(year) if year else None
+    return out
+
+
+def _in_their_year(conn, fmt: str, prof: dict[str, Profile], years: dict[str, int]) -> dict[str, int]:
+    """Moves each profile to the player's asked year, in place. Returns the years that
+    had enough cricket in them to go on."""
+    fam = FORMATS[fmt].stats
+    average = _averages(conn, fam)
+    tallies: dict[str, list[Tally]] = {i: [Tally() for _ in range(4)] for i in years}
+    for r in conn.execute(
+            "SELECT player_id, season, balls_faced, runs, bat_innings - not_outs AS outs, balls_bowled, "
+            "runs_conceded, wickets FROM player_season_stats WHERE format = %s AND player_id = ANY(%s)",
+            (fam, list(years))).fetchall():
+        bat_year, bat_all, bowl_year, bowl_all = tallies[r["player_id"]]
+        bat_avg, bowl_avg = average[r["season"]]
+        # An IPL season is one year; the other cricket of a winter falls across two.
+        kind = "IPL" if fmt == "IPL" and r["season"] in IPL_SEASON_YEAR else "T20I"
+        share = _years(kind, r["season"]).get(years[r["player_id"]], 0.0)
+        for tally, part in ((bat_all, 1.0), (bat_year, share)):
+            tally.add(r["balls_faced"], r["runs"], r["outs"], bat_avg, part)
+        for tally, part in ((bowl_all, 1.0), (bowl_year, share)):
+            tally.add(r["balls_bowled"], r["runs_conceded"], r["wickets"], bowl_avg, part)
+    rated = {}
+    for pid, (bat_year, bat_all, bowl_year, bowl_all) in tallies.items():
+        moved = in_year(prof[pid], fam, (bat_year, bat_all), (bowl_year, bowl_all))
+        if moved:
+            prof[pid] = moved
+            rated[pid] = years[pid]
+    return rated
+
+
+_kept_averages: dict[str, tuple[date, dict]] = {}
+
+
+def _averages(conn, fam: str) -> dict[str, tuple[tuple[float, float], tuple[float, float]]]:
+    """season -> runs and wickets a ball, for batters and for bowlers. Worked out once a day."""
+    kept = _kept_averages.get(fam)
+    if kept is None or kept[0] != date.today():
+        rows = conn.execute(
+            "SELECT season, sum(runs)::float / greatest(sum(balls_faced), 1) AS r, "
+            "sum(bat_innings - not_outs)::float / greatest(sum(balls_faced), 1) AS o, "
+            "sum(runs_conceded)::float / greatest(sum(balls_bowled), 1) AS c, "
+            "sum(wickets)::float / greatest(sum(balls_bowled), 1) AS w "
+            "FROM player_season_stats WHERE format = %s GROUP BY season", (fam,)).fetchall()
+        kept = _kept_averages[fam] = (date.today(), {x["season"]: ((x["r"], x["o"]), (x["c"], x["w"])) for x in rows})
+    return kept[1]
+
+
+@dataclass
+class LabSide:
+    key: str
+    name: str
+    players: list[Profile]
+    keeper: str | None
+    years: dict[str, int] = field(default_factory=dict)     # who is rated on one year, and which
+
+
+def _side(conn, fmt: str, key: str) -> LabSide:
     who, _, rest = key.rpartition(":")
     build = {"xi": _drafted_side, "ids": _chosen_side}.get(who)
     name, ids, keeper = build(conn, fmt, rest) if build else _squad_side(conn, fmt, who, rest)
@@ -210,19 +292,21 @@ def _side(conn, fmt: str, key: str) -> tuple[str, list[Profile], str | None]:
         prof = profiles(conn, fmt, ids)
     except DraftError:          # a legend with no record in this format
         raise HTTPException(422, "One of those players has no record in this format.") from None
-    return name, [prof[i] for i in ids], keeper
+    asked = _asked_years(rest) if who == "ids" else {} if build or rest == "best" else dict.fromkeys(ids, int(rest))
+    asked = {i: y for i, y in asked.items() if y and not i.startswith("L-")}
+    years = _in_their_year(conn, fmt, prof, asked) if asked else {}
+    return LabSide(key, name, [prof[i] for i in ids], keeper, years)
 
 
-def _named(conn, fmt: str, a: str, b: str,
-           names: tuple[str, str]) -> list[tuple[str, list[Profile], str | None]]:
+def _named(conn, fmt: str, a: str, b: str, names: tuple[str, str]) -> list[LabSide]:
     """Both sides, each with a name. One someone put together goes by the name they gave it,
     or by its place: the visitor picks both, so neither is "yours"."""
-    out = []
-    for n, (key, given) in enumerate(zip((a, b), names), 1):
-        name, players, keeper = _side(conn, fmt, key)
-        out.append((name if name != OWN else _tidy(given) or f"XI {n}", players, keeper))
-    if out[0][0].casefold() == out[1][0].casefold():     # the engine tells sides apart by name
-        out[1] = (f"{out[1][0]} II", *out[1][1:])
+    out = [_side(conn, fmt, a), _side(conn, fmt, b)]
+    for n, (side, given) in enumerate(zip(out, names), 1):
+        if side.name == OWN:
+            side.name = _tidy(given) or f"XI {n}"
+    if out[0].name.casefold() == out[1].name.casefold():     # the engine tells sides apart by name
+        out[1].name += " II"
     return out
 
 
@@ -230,19 +314,18 @@ def _tidy(name: str) -> str:
     return " ".join("".join(c if c.isprintable() else " " for c in name).split())
 
 
-def _pair(conn, fmt: str, a: str, b: str, names: tuple[str, str]) -> tuple[Team, Team]:
+def _pair(conn, fmt: str, a: str, b: str, names: tuple[str, str]) -> list[LabSide]:
     sides = _named(conn, fmt, a, b, names)
-    if any(len(players) < 11 for _, players, _ in sides):
+    if any(len(s.players) < 11 for s in sides):
         raise HTTPException(422, "Both sides need eleven players.")
-    if [p.id for p in sides[0][1]] == [p.id for p in sides[1][1]]:
+    if len({tuple((p.id, s.years.get(p.id)) for p in s.players) for s in sides}) == 1:
         raise HTTPException(422, "Pick two different sides.")
-    one, two = (Team(name, players, keeper=keeper) for name, players, keeper in sides)
-    return one, two
+    return sides
 
 
-def _card(key: str, name: str, players: list[Profile], keeper: str | None) -> dict[str, Any]:
-    return {"key": key, "name": name, "keeper": keeper,
-            "xi": [{"id": p.id, "name": p.name, "role": p.role} for p in players]}
+def _card(side: LabSide) -> dict[str, Any]:
+    return {"key": side.key, "name": side.name, "keeper": side.keeper,
+            "xi": [{"id": p.id, "name": p.name, "role": p.role, "year": side.years.get(p.id)} for p in side.players]}
 
 
 def _with_usual(conn, fmt: str, card: dict[str, Any]) -> dict[str, Any]:
@@ -253,38 +336,84 @@ def _with_usual(conn, fmt: str, card: dict[str, Any]) -> dict[str, Any]:
     return card
 
 
+def _grounds(conn, fmt: str) -> list[dict[str, Any]]:
+    """The grounds to choose from, most used first, and how their first-innings totals
+    compare with the format's average (``ratio``). Recent matches are set against recent
+    ones and count double; few matches leave a ground close to average."""
+    rows = conn.execute(
+        "SELECT v.id, v.name, v.city, f.matches AS n, f.avg_first_innings AS total, "
+        "coalesce(f.matches_recent, 0) AS n_now, f.avg_first_innings_recent AS total_now, "
+        "EXISTS (SELECT 1 FROM venue_format_stats t WHERE t.venue_id = v.id AND t.format IN ('Test', 'IPL')) AS top "
+        "FROM venue_format_stats f JOIN venues v ON v.id = f.venue_id "
+        "WHERE f.format = %s AND f.avg_first_innings IS NOT NULL ORDER BY f.matches DESC, v.id", (fmt,)).fetchall()
+    rows = [r for r in rows if r["top"]]
+    now = [r for r in rows if r["n_now"] and r["total_now"]]
+    mean = sum(r["total"] * r["n"] for r in rows) / max(sum(r["n"] for r in rows), 1)
+    mean_now = sum(r["total_now"] * r["n_now"] for r in now) / max(sum(r["n_now"] for r in now), 1)
+    out = []
+    for r in rows[:GROUNDS]:
+        n_now = r["n_now"] if r["total_now"] else 0
+        above = r["n"] * (r["total"] / mean - 1) + (n_now * (r["total_now"] / mean_now - 1) if n_now else 0.0)
+        ratio = 1 + above / (r["n"] + n_now + K_GROUND)
+        out.append({"id": r["id"], "name": r["name"], "city": r["city"], "ratio": ratio})
+    return out
+
+
+def _ground(conn, fmt: str, at: str) -> dict[str, Any] | None:
+    if not at:
+        return None
+    found = next((g for g in _grounds(conn, fmt) if g["id"] == at), None)
+    if found is None:
+        raise HTTPException(404, "That ground isn't one to choose from in this format.")
+    return found
+
+
+def _tidy(name: str) -> str:
+    return " ".join("".join(c if c.isprintable() else " " for c in name).split())
+
+
 @router.get("/sides")
 def sides(format: LabFormat, a: Side, b: Side, an: Name = "", bn: Name = "",
           conn=Depends(get_conn)) -> list[dict[str, Any]]:
     """Both line-ups before a ball is bowled, for looking over and changing."""
-    return [_with_usual(conn, format, _card(k, *s)) for k, s in zip((a, b), _named(conn, format, a, b, (an, bn)))]
+    return [_with_usual(conn, format, _card(s)) for s in _named(conn, format, a, b, (an, bn))]
 
 
-def _play(fmt: str, one: Team, two: Team, key: str, n: int):
-    env = load_env(FORMATS[fmt].env)
-    sim = simulate_test if env.is_test else simulate_match
-    return sim(one, two, env, zlib.crc32(f"lab:{fmt}:{key}:{n}".encode()))
+class Series:
+    """What's being played, from the address: two sides, a seed, and where and how."""
+
+    def __init__(self, format: LabFormat, a: Side, b: Side, seed: Seed = 1, an: Name = "", bn: Name = "",
+                 at: Venue = "", first: First = "", conn=Depends(get_conn)):
+        self.format, self.seed = format, seed
+        self.sides = _pair(conn, format, a, b, (an, bn))
+        self.ground = _ground(conn, format, at)
+        self._teams = [Team(s.name, s.players, keeper=s.keeper) for s in self.sides]
+        self._key = f"lab:{format}:{a}:{b}:{seed}"
+        self._how = {"bat_first": {"a": 0, "b": 1}.get(first),
+                     "ground": self.ground["ratio"] ** (1 / ELASTICITY[format]) if self.ground else 1.0}
+
+    def play(self, n: int) -> dict[str, Any]:
+        env = load_env(FORMATS[self.format].env)
+        sim = simulate_test if env.is_test else simulate_match
+        return sim(*self._teams, env, zlib.crc32(f"{self._key}:{n}".encode()), **self._how).to_dict()
 
 
 @router.get("/series")
-def series(format: LabFormat, a: Side, b: Side, seed: Seed = 1, an: Name = "", bn: Name = "",
-           conn=Depends(get_conn)) -> dict[str, Any]:
+def series(s: Annotated[Series, Depends()]) -> dict[str, Any]:
     """Five matches between two sides: the score, each match in brief, and both line-ups."""
-    one, two = _pair(conn, format, a, b, (an, bn))
-    full = [_play(format, one, two, f"{a}:{b}:{seed}", n).to_dict() for n in range(1, MATCHES + 1)]
-    wins = [sum(m["winner"] == t.name for m in full) for t in (one, two)]
-    lead = one.name if wins[0] > wins[1] else two.name if wins[1] > wins[0] else None
+    full = [s.play(n) for n in range(1, MATCHES + 1)]
+    wins = [sum(m["winner"] == side.name for m in full) for side in s.sides]
+    lead = s.sides[0].name if wins[0] > wins[1] else s.sides[1].name if wins[1] > wins[0] else None
     return {
-        "format": format, "seed": seed, "winner": lead, "wins": wins,
-        "sides": [_card(k, t.name, t.players, t.keeper) for k, t in ((a, one), (b, two))],
+        "format": s.format, "seed": s.seed, "winner": lead, "wins": wins,
+        "ground": s.ground and s.ground["name"],
+        "sides": [_card(side) for side in s.sides],
         "matches": [_summary(m, n) for n, m in enumerate(full, 1)],
-        "player_of_series": player_of_series(full, format == "Test"),
+        "player_of_series": player_of_series(full, s.format == "Test"),
     }
 
 
 @router.get("/match")
-def match(format: LabFormat, a: Side, b: Side, n: Annotated[int, Query(ge=1, le=MATCHES)],
-          seed: Seed = 1, an: Name = "", bn: Name = "", conn=Depends(get_conn)) -> dict[str, Any]:
+def match(s: Annotated[Series, Depends()], n: Annotated[int, Query(ge=1, le=MATCHES)]) -> dict[str, Any]:
     """One match of that series in full: scorecards and every ball."""
-    one, two = _pair(conn, format, a, b, (an, bn))
-    return _play(format, one, two, f"{a}:{b}:{seed}", n).to_dict()
+    return s.play(n)

@@ -8,7 +8,7 @@ import { LineUps } from "@/components/lab/line-ups";
 import { ShareSeries } from "@/components/lab/share-series";
 import { TeamsProvider } from "@/components/lab/teams-state";
 import { api } from "@/lib/api";
-import { lineups, matchPath, playSeries, readTeams, sideName, type LabSeries, type TeamChoice, type TeamsQuery, type TeamsState } from "@/lib/lab-teams";
+import { lineups, matchPath, playSeries, readTeams, sideName, type GroundChoice, type LabSeries, type TeamChoice, type TeamsQuery, type TeamsState } from "@/lib/lab-teams";
 import { cn } from "@/lib/utils";
 import { pageMeta } from "@/lib/site";
 import type { MatchSummary } from "@/lib/xi";
@@ -27,8 +27,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
 
 export default async function LabTeamsPage({ searchParams }: { searchParams: SP }) {
   const s = readTeams(await searchParams);
-  const [{ teams }, picked, played] = await Promise.all([
-    api<{ teams: TeamChoice[] }>("/lab/teams", { format: s.format }),
+  const [{ teams, grounds }, picked, played] = await Promise.all([
+    api<{ teams: TeamChoice[]; grounds: GroundChoice[] }>("/lab/teams", { format: s.format }),
     lineups(s),
     s.seed ? playSeries(s) : Promise.resolve({ data: undefined, error: undefined }),
   ]);
@@ -37,7 +37,7 @@ export default async function LabTeamsPage({ searchParams }: { searchParams: SP 
     <div className="space-y-8">
       <PageHeader kicker="What If Lab" title={<>Pick two sides. <span className="text-signal">Any players.</span></>} className="mb-0" />
       <LabTabs active="/lab/teams" />
-      <PickSides teams={teams} />
+      <PickSides teams={teams} grounds={grounds} />
       {picked.error && <Nothing title="Hmm">{picked.error}</Nothing>}
       {played.error && !picked.error && <Nothing title="Hmm">{played.error}</Nothing>}
       {played.data && <Result r={played.data} s={s} />}
@@ -60,6 +60,7 @@ function Result({ r, s }: { r: LabSeries; s: TeamsState }) {
           {r.winner ? <>{r.winner} win {Math.max(x, y)}–{Math.min(x, y)}</> : <>All square, {x}–{y}</>}
         </h2>
         {best && <p className="mt-4 text-sm">Star of the series: <b>{best.name}</b>, {best.figures}</p>}
+        {r.ground && <p className="mt-1 text-sm">Played at {r.ground}</p>}
         <ShareSeries text={r.winner ? `${r.winner} beat ${r.sides.find((t) => t.name !== r.winner)!.name} ${Math.max(x, y)}–${Math.min(x, y)}` : `${r.sides[0].name} ${x}–${y} ${r.sides[1].name}`} />
       </section>
 

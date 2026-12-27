@@ -4,24 +4,33 @@ import { LAB_FORMATS, type LabFormat } from "@/lib/lab";
 import type { Award, FullMatch, MatchSummary } from "@/lib/xi";
 
 export interface TeamChoice { team: string; years: number[]; best: boolean }
-export interface LabSide { key: string; name: string; keeper: string | null; xi: { id: string; name: string; role: string; usual?: number }[] }
+/** ``scoring``: whether totals there run clearly above or below the format's average. */
+export interface GroundChoice { id: string; name: string; city: string | null; scoring: "high" | "low" | null }
+export interface LabPlayer {
+  id: string; name: string; role: string;
+  usual?: number;             // where they usually bat
+  year?: number | null;       // rated on this year; otherwise on their whole career
+}
+export interface LabSide { key: string; name: string; keeper: string | null; xi: LabPlayer[] }
 export interface LabSeries {
-  format: LabFormat; seed: number; winner: string | null; wins: [number, number];
+  format: LabFormat; seed: number; winner: string | null; ground: string | null; wins: [number, number];
   sides: [LabSide, LabSide]; matches: MatchSummary[]; player_of_series: Award | null;
 }
 
-export type TeamsState = { format: LabFormat; a: string; b: string; seed?: number; an?: string; bn?: string };
-export type TeamsQuery = Partial<Record<"format" | "a" | "b" | "seed" | "an" | "bn" | "n" | "live", string | string[]>>;
+export type TeamsState = { format: LabFormat; a: string; b: string; seed?: number; an?: string; bn?: string;
+  /** The ground, and who bats first (otherwise the toss decides). */
+  at?: string; first?: "a" | "b" };
+export type TeamsQuery = Partial<Record<"format" | "a" | "b" | "seed" | "an" | "bn" | "at" | "first" | "n" | "live", string | string[]>>;
 
 /** A side in the address: "India:2011", "India:best", "xi:<slug>" for a drafted XI,
- * or "ids:<id>,<id>" for players chosen one by one. */
+ * or "ids:<id>,<id>@2016" for players chosen one by one ("@2016": as they were that year). */
 export const sideKey = (team: string, when: string | number) => `${team}:${when}`;
 export function readSide(key: string) {
   const i = key.lastIndexOf(":");
   return { team: key.slice(0, i), when: key.slice(i + 1) };
 }
 
-export const chosenKey = (ids: string[]) => `ids:${ids.join(",")}`;
+export const chosenKey = (xi: Pick<LabPlayer, "id" | "year">[]) => `ids:${xi.map((p) => (p.year ? `${p.id}@${p.year}` : p.id)).join(",")}`;
 export const isOwn = (key: string) => key.startsWith("xi:") || key.startsWith("ids:");
 
 /** Eleven players, as far as the address can say. */
@@ -35,6 +44,18 @@ export function sideName(s: TeamsState, which: "a" | "b") {
   const { team, when } = readSide(key);
   return when === "best" ? team : `${team} ${when}`;
 }
+
+/** Sides people know, one tap from a series. */
+export const CLASSICS: { format: LabFormat; a: string; b: string }[] = [
+  { format: "ODI", a: "India:2011", b: "Australia:2003" },
+  { format: "IPL", a: "Mumbai Indians:2019", b: "Chennai Super Kings:2019" },
+  { format: "T20I", a: "India:2007", b: "Pakistan:2007" },
+  { format: "ODI", a: "England:2019", b: "New Zealand:2019" },
+  { format: "IPL", a: "Royal Challengers Bengaluru:2016", b: "Sunrisers Hyderabad:2016" },
+  { format: "Test", a: "England:2005", b: "Australia:2005" },
+];
+
+export const newSeed = () => 1 + Math.floor(Math.random() * 999_999);
 
 const START: Record<LabFormat, [string, string]> = {
   IPL: ["Mumbai Indians:best", "Chennai Super Kings:best"],
@@ -50,10 +71,11 @@ export function readTeams(q: TeamsQuery): TeamsState {
   const f = one(q.format);
   const format = (LAB_FORMATS as readonly string[]).includes(f ?? "") ? (f as LabFormat) : "IPL";
   const seed = Number(one(q.seed));
+  const first = one(q.first);
   const a = one(q.a) ?? START[format][0];
   const name = (v?: string | string[]) => one(v)?.replace(/\s+/g, " ").trim().slice(0, NAME_LENGTH) || undefined;
   return {
-    format, a, an: name(q.an), bn: name(q.bn), b: one(q.b) ?? START[format].find((s) => s !== a)!,
+    format, a, an: name(q.an), bn: name(q.bn), at: one(q.at)?.slice(0, 80), first: first === "a" || first === "b" ? first : undefined, b: one(q.b) ?? START[format].find((s) => s !== a)!,
     seed: Number.isInteger(seed) && seed >= 1 && seed <= 999_999 ? seed : undefined,
   };
 }
@@ -61,6 +83,8 @@ export function readTeams(q: TeamsQuery): TeamsState {
 function query(s: TeamsState) {
   const u = new URLSearchParams({ format: s.format, a: s.a, b: s.b });
   if (s.seed) u.set("seed", String(s.seed));
+  if (s.at) u.set("at", s.at);
+  if (s.first) u.set("first", s.first);
   // Only a side someone put together carries a name.
   if (s.an && isOwn(s.a)) u.set("an", s.an);
   if (s.bn && isOwn(s.b)) u.set("bn", s.bn);

@@ -131,12 +131,19 @@ export default async function Methodology() {
       </Section>
 
       <Section id="team-v-team" n={++n} title="What If Lab: team v team">
+        <div className="space-y-4">
         <P>
           A year&apos;s side is drawn from that year&apos;s regulars, weighing how often they played and how good they were; a season across two years counts mostly in the second.
           &quot;All-time&quot; does the same over everyone with enough matches for the team, and starts where our records do: Tests from December 2001, ODIs from 2002, T20Is from 2005,
           the IPL from 2008. Swap anyone, or choose all eleven: there are no rules on
-          roles, and they bat where you put them. Players are rated on their whole careers, not on one year. Every match is played on the match engine.
+          roles, and they bat where you put them. Every match is played on the match engine.
         </P>
+        <P>
+          In a year&apos;s side, players are rated as they were that year: their career record, moved by how that year compared with it (all T20 cricket for the IPL and T20Is).
+          One year is a small sample, so it only moves a player part of the way, and less for averages than for scoring rates. Anyone who hardly played that year,
+          and every all-time side, goes on whole careers. A ground makes boundaries easier or harder for both sides, by how its first-innings totals compare with the average.
+        </P>
+        </div>
       </Section>
 
       <Section id="auction" n={++n} title="Auction squads and prices">
