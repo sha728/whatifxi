@@ -15,7 +15,6 @@
     "@fontsource-variable/instrument-sans": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@phosphor-icons/react": "^2.1.10",
-    "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",

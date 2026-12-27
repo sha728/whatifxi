@@ -55,7 +55,7 @@ export default function Terms() {
             sender&apos;s internet address is kept only as a salted one-way hash, which cannot be turned back into the address.
           </P>
           <P>
-            Page views are counted without cookies and without identifying you. There is no advertising and nothing is sold or shared.
+            The site runs no visitor-tracking code; visits are counted by the company that hosts it. There is no advertising and nothing is sold or shared.
           </P>
         </div>
       </Section>

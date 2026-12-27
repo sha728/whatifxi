@@ -12,8 +12,7 @@ for (const path of PAGES) {
     // Failed requests are checked by URL below (the browser's own message doesn't name it).
     page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push(m.text()); });
     page.on("response", (r) => {
-      // Vercel Analytics only exists on Vercel; locally its script 404s.
-      if (r.status() >= 400 && !new URL(r.url()).pathname.startsWith("/_vercel/")) errors.push(`${r.status()} ${r.url()}`);
+      if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`);
     });
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);

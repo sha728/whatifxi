@@ -1,4 +1,3 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
@@ -115,8 +114,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </footer>
           </SearchPaletteProvider>
         </TooltipProvider>
-        {/* Vercel Web Analytics: page views only, no cookies; does nothing in development. */}
-        <Analytics />
       </body>
     </html>
   );
