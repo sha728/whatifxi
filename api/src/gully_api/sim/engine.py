@@ -397,7 +397,8 @@ class _Match:
 
     # -- probabilities ---------------------------------------------------
     def combined(self, bat: Profile, bowl: Profile, phase: str) -> list[float]:
-        key = (bat.id, bowl.id, phase)
+        # By object, not id: the same player can be in both sides, rated on different years.
+        key = (id(bat), id(bowl), phase)
         v = self._combo.get(key)
         if v is None:
             env = self.env
@@ -961,7 +962,8 @@ def _super_overs(m: "_Match", first: Team, second: Team, i1: Innings, i2: Inning
 def simulate_match(team_a: Team, team_b: Team, env: Env | str, seed: int,
                    bat_first: int | None = None, commentary: bool = True,
                    super_over: bool | None = None, captain: "str | set[str] | None" = None,
-                   bowling: dict[str, str] | None = None, fill_auto: "bool | set[str]" = False) -> MatchResult:
+                   bowling: dict[str, str] | None = None, fill_auto: "bool | set[str]" = False,
+                   ground: float = 1.0) -> MatchResult:
     """Simulate one limited-overs match. ``bat_first``: 0 = team_a, 1 = team_b,
     None = decided by a seeded toss. ``super_over``: settle a tie with a super over
     (default: in T20s, as in the IPL and T20Is; ODI ties stand).
@@ -973,12 +975,14 @@ def simulate_match(team_a: Team, team_b: Team, env: Env | str, seed: int,
     match is deterministic in (seed, choices), so it can be replayed to any point
     and resumed by adding the next choice. ``fill_auto``: overs still without a
     choice go to the engine's own pick instead of pausing ("sim the rest"): True for
-    every captained team, or a set of team names."""
+    every captained team, or a set of team names. ``ground``: boundary rates there for
+    both sides (1 = an average ground)."""
     if isinstance(env, str):
         env = load_env(env)
     if env.is_test:
         raise ValueError(f"{env.name} is a Test environment; use simulate_test")
     m = _Match(env, seed, commentary)
+    m.conditions *= ground
     m.control = {captain} if isinstance(captain, str) else set(captain or ())
     m.fill_auto = set(m.control) if fill_auto is True else set(fill_auto or ())
     m.bowling = dict(bowling or {})
@@ -1041,7 +1045,7 @@ def _first_innings_declare(inn: Innings) -> bool:
 
 
 def simulate_test(team_a: Team, team_b: Team, env: Env | str, seed: int,
-                  bat_first: int | None = None, commentary: bool = True) -> MatchResult:
+                  bat_first: int | None = None, commentary: bool = True, ground: float = 1.0) -> MatchResult:
     """Simulate a Test (beta): two innings each inside 450 overs, simple
     declarations, follow-on at a 200-run lead, draws when time runs out.
 
@@ -1053,6 +1057,7 @@ def simulate_test(team_a: Team, team_b: Team, env: Env | str, seed: int,
     if not env.is_test:
         raise ValueError(f"{env.name} is a limited-overs environment; use simulate_match")
     m = _Match(env, seed, commentary)
+    m.conditions *= ground
     if bat_first is None:
         bat_first, m.toss = _toss(m.rng, team_a, team_b, env)
     first, second = (team_a, team_b) if bat_first == 0 else (team_b, team_a)

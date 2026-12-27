@@ -143,3 +143,78 @@ def test_naming_a_side(client):
     ask(client, status=422, **q, an="x" * 25)
     # A real team keeps its own name.
     assert ask(client, "/sides", a="Mumbai Indians:best", b="ids:", an="Mine")[0]["name"] == "Mumbai Indians"
+
+
+def line_up(key, fmt="IPL"):
+    """One side with its rated profiles."""
+    import psycopg
+    from psycopg.rows import dict_row
+
+    from gully_api.settings import settings
+    with psycopg.connect(settings.database_url, row_factory=dict_row) as conn:
+        return lab_teams._side(conn, fmt, key)
+
+
+KOHLI = "ba607b88"
+
+
+def test_a_great_year_rates_above_a_career_and_a_poor_one_below(client):
+    from gully_api.sim.profiles import expected
+    runs = {}
+    for key in (KOHLI, f"{KOHLI}@2016", f"{KOHLI}@2022"):
+        side = line_up(f"ids:{key}")
+        runs[key[len(KOHLI):]] = expected(side.players[0].bat["middle"])[0]
+    assert runs["@2016"] > runs[""] > runs["@2022"]
+    assert runs["@2016"] < 1.15 * runs[""]          # one year only moves a player so far
+
+
+def test_a_years_side_keeps_its_year_when_changed(client):
+    side = ask(client, "/sides", a="Royal Challengers Bengaluru:2016", b="Mumbai Indians:best")
+    assert {p["year"] for p in side[0]["xi"]} == {2016}
+    assert {p["year"] for p in side[1]["xi"]} == {None}
+    chosen = "ids:" + ",".join(f"{p['id']}@2016" for p in side[0]["xi"])
+    same = ask(client, "/sides", a=chosen, b="Mumbai Indians:best")[0]
+    assert [(p["id"], p["year"]) for p in same["xi"]] == [(p["id"], p["year"]) for p in side[0]["xi"]]
+    # A year they didn't play in goes on their career.
+    assert ask(client, "/sides", a=f"ids:{KOHLI}@1999", b="Mumbai Indians:best")[0]["xi"][0]["year"] is None
+    ask(client, "/sides", 422, a=f"ids:{KOHLI}@20x6", b="Mumbai Indians:best")
+
+
+def test_the_same_players_from_two_years_can_meet(client):
+    xi = [p["id"] for p in ask(client, "/sides", a="Mumbai Indians:best", b="Mumbai Indians:2013")[0]["xi"]]
+    then, now = ("ids:" + ",".join(f"{i}@{y}" for i in xi) for y in (2013, 2019))
+    assert len(ask(client, a=then, b=now)["matches"]) == 5
+
+
+def test_choosing_who_bats_first(client):
+    q = {"a": "Mumbai Indians:2013", "b": "Chennai Super Kings:2010", "seed": 7}
+    for first, name in (("a", "Mumbai Indians 2013"), ("b", "Chennai Super Kings 2010")):
+        for n in (1, 2):
+            m = ask(client, "/match", **q, n=n, first=first)
+            assert m["innings"][0]["batting"] == name and m["toss"] is None
+    assert ask(client, "/match", **q, n=1)["toss"]
+    ask(client, "/match", 422, **q, n=1, first="c")
+
+
+def test_grounds(client):
+    grounds = ask(client, "", format="T20I")["grounds"]
+    assert len(grounds) >= 20 and {"high", "low"} <= {g["scoring"] for g in grounds}
+    at = {s: next(g for g in grounds if g["scoring"] == s) for s in ("high", "low")}
+    q = {"format": "T20I", "a": "India:2024", "b": "Australia:2024"}
+
+    def total(ground):
+        return sum(ask(client, "/match", **q, seed=seed, n=n, at=ground["id"])["innings"][0]["runs"]
+                   for seed in range(1, 5) for n in range(1, 6))
+    assert total(at["high"]) > total(at["low"])
+    assert ask(client, **q, at=at["high"]["id"])["ground"] == at["high"]["name"]
+    ask(client, status=404, **q, at="nowhere")
+
+
+def test_every_classic_on_the_page_is_offered(client):
+    import re
+    from pathlib import Path
+    page = (Path(__file__).parents[2] / "web/src/lib/lab-teams.ts").read_text(encoding="utf8")
+    classics = re.findall(r'\{ format: "(\w+)", a: "([^"]+)", b: "([^"]+)" \}', page)
+    assert len(classics) >= 6
+    for fmt, a, b in classics:
+        assert [len(s["xi"]) for s in ask(client, "/sides", format=fmt, a=a, b=b)] == [11, 11]
