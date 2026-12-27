@@ -98,18 +98,6 @@ export function Scouting({ notes }: { notes: Notes }) {
           <div className="bg-background px-4 py-2.5 text-sm text-muted-foreground sm:px-5 md:col-span-full">{empty}</div>
         )}
       </div>
-      <details className="group">
-        <summary className="cursor-pointer font-mono text-[11px] tracking-wider text-muted-foreground uppercase marker:content-none hover:text-foreground">
-          <span className="mr-1.5 inline-block transition-transform group-open:rotate-90">›</span>Generated from career statistics
-        </summary>
-        <ul className="mt-3 max-w-3xl list-disc space-y-1 pl-5 text-xs leading-relaxed text-muted-foreground">
-          <li>Strengths and weaknesses come from where the player ranks in this format: top 20% or bottom 20% among qualified players.</li>
-          <li>Matchups count when runs differ from par by 10% or more, on 120 balls or more.</li>
-          <li>The profile line compares the player&apos;s own phases, each with 120 balls or more.</li>
-          <li>Bowled and LBW together making up 35% or more of 20+ dismissals marks a player who can be attacked at the stumps.</li>
-          <li>Written by these fixed rules from the figures on this page, not by a person.</li>
-        </ul>
-      </details>
     </div>
   );
 }

@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compare, h2h, lab, memory, meta, players, popular, sitemap, splits, venues
+from . import compare, h2h, lab, lab_teams, memory, meta, players, popular, sitemap, splits, venues
 from .xi import router as xi_router
 from .auction import router as auction_router
 from .season import router as season_router
@@ -88,6 +88,7 @@ v1.include_router(compare.router)
 v1.include_router(popular.router)
 v1.include_router(h2h.router)
 v1.include_router(lab.router)
+v1.include_router(lab_teams.router)
 v1.include_router(splits.router)
 v1.include_router(venues.router)
 v1.include_router(sitemap.router)

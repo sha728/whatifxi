@@ -13,18 +13,18 @@ export const metadata: Metadata = pageMeta({
 });
 
 const STEPS = [
-  ["Spin", "Hit spin eleven times. Each lands on a decade and a nation, or an IPL franchise and era."],
-  ["Draft", "Take up to four players from a spin, or pass, eleven in all: a spin locks once you move on. Set the batting order: openers at the top, the keeper in the top six, spinners and all-rounders at 7–8, bowlers at the tail."],
-  ["Play", "Watch five matches against the Greats, ball by ball, on the same engine as the rest of the site."],
+  ["Spin", "Land on an era and a team."],
+  ["Draft", "Take players from it. Eleven in all."],
+  ["Play", "Five matches against the Greats."],
 ] as const;
 
 export default function XIPage() {
   return (
     <div className="space-y-14">
       <PageHeader
-        kicker="XI Builder · same spins for everyone each day"
+        kicker="XI Builder"
         title={<>Take on <span className="text-signal">the Greats.</span></>}
-        sub="Draft across eras: 1990s Pakistan for one slot, 2010s Australia for the next. Legends from before 2001 come from their career records."
+        sub="Build an XI from any era of cricket."
       />
 
       <ol className="grid grid-cols-1 gap-px border-y bg-border sm:grid-cols-3">
@@ -64,10 +64,6 @@ export default function XIPage() {
         </div>
       </Section>
 
-      <p className="font-mono text-[11px] text-muted-foreground">
-        Tests run on a beta engine: two innings each, declarations, follow-on and weather. Legends&apos;
-        strike rates are estimated where none was recorded.
-      </p>
     </div>
   );
 }

@@ -20,6 +20,12 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
     }
     return () => io.disconnect();
   }, [items]);
+  // A link to a closed part opens it, here or arriving from elsewhere.
+  const open = (id: string) => {
+    const el = document.getElementById(id);
+    if (el instanceof HTMLDetailsElement) el.open = true;
+  };
+  useEffect(() => { if (location.hash) open(location.hash.slice(1)); }, []);
   if (items.length < 3) return null;
   return (
     <nav aria-label="On this page"
@@ -27,7 +33,7 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
       <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {items.map((i) => (
           <li key={i.id} className="shrink-0">
-            <a href={`#${i.id}`} aria-current={active === i.id ? "location" : undefined}
+            <a href={`#${i.id}`} onClick={() => open(i.id)} aria-current={active === i.id ? "location" : undefined}
               className={cn("relative block px-3 py-2.5 font-mono text-[11px] tracking-wider uppercase transition-colors",
                 active === i.id ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
               {i.label}

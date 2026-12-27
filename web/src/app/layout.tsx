@@ -106,10 +106,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   <div className="label mb-3">The data</div>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     Ball-by-ball data from <a className="text-foreground underline underline-offset-2 hover:text-signal" href="https://cricsheet.org/">Cricsheet</a>{" "}
-                    (<a className="underline underline-offset-2 hover:text-signal" href="https://cricsheet.org/licensing/">ODC-BY</a>):
-                    men&apos;s Tests from Dec 2001, ODIs from 2002, T20Is from 2005 and every IPL match; women&apos;s ODIs from 2007,
-                    T20Is from 2009 and every WPL match. A few older internationals are missing, so some career totals sit below
-                    the official ones. Names from Wikidata (CC0); player details from Wikipedia (CC BY-SA 4.0).
+                    (<a className="underline underline-offset-2 hover:text-signal" href="https://cricsheet.org/licensing/">ODC-BY</a>). Names
+                    from Wikidata (CC0); player details from Wikipedia (CC BY-SA 4.0).{" "}
+                    <Link href="/methodology" className="underline underline-offset-2 hover:text-signal">What&apos;s covered</Link>
                   </p>
                 </div>
               </div>

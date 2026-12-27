@@ -21,7 +21,7 @@ export default async function LeaderboardPage({ searchParams }: Props) {
       <PageHeader
         kicker="XI Builder · daily challenge"
         title={<>Today&apos;s <span className="text-signal">table.</span></>}
-        sub="Everyone drafts from the same eleven spins each day. Ranked by series points (2 a win, 1 a tie or draw), then runs scored minus conceded across the five matches."
+        sub="Same spins for everyone. 2 points a win, 1 a tie or draw, then run difference."
       />
       <LeaderboardView format={format} day={day} />
     </div>

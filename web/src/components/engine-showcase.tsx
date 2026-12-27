@@ -1,5 +1,6 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** A real close finish from GET /xi/showcase: the chase's last over. */
@@ -9,17 +10,6 @@ export interface Showcase {
   winner: string; margin: string; chase_before: number;
   balls: { ball: string; text: string; kind: "runs" | "wicket" | "wide" | "noball"; runs: number; score: string | null; chase_wins: number }[];
 }
-
-// What the engine does, in the order it happens. Checked against api/.../sim
-// (profiles.py, engine.py): no claim here that the code doesn't make.
-const POINTS = [
-  { title: "Built from their own deliveries",
-    text: "Every player's batting and bowling, phase by phase, comes from the balls they actually faced and bowled, measured against the league they played in." },
-  { title: "Matchups and habits",
-    text: "Pace or spin, left- or right-hander, how they usually get out, and how batters get set the longer they stay in." },
-  { title: "Then every ball, in order",
-    text: "Batter, bowler and the era's scoring meet on each delivery; a chase presses when the rate climbs. The same seed replays the same match." },
-];
 
 function chip(b: Showcase["balls"][number]) {
   if (b.kind === "wicket") return { label: "W", cls: "bg-signal text-signal-foreground" };
@@ -41,20 +31,12 @@ export function EngineShowcase({ n, show }: { n: number; show: Showcase | null }
           Every ball,<br />played from <span className="text-signal">real ones.</span>
         </h2>
         <p className="mt-4 max-w-md text-sm text-muted-foreground">
-          The games don&apos;t roll dice on ratings. Each match is played one delivery at a time from the
-          players&apos; own ball-by-ball records since 2001.
+          Our games play every delivery, from the players&apos; real records.
         </p>
-        <ol className="mt-8 space-y-5">
-          {POINTS.map((p, i) => (
-            <li key={p.title} className="grid grid-cols-[auto_1fr] gap-x-4">
-              <span className="font-display text-3xl leading-none font-black text-muted-foreground tnum">{i + 1}</span>
-              <div>
-                <div className="font-mono text-xs font-semibold tracking-[0.12em] uppercase">{p.title}</div>
-                <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <Button asChild size="lg" className="h-11 font-mono uppercase"><Link href="/lab/teams">Pit any two teams<ArrowRightIcon /></Link></Button>
+          <Link href="/methodology#engine" className="font-mono text-xs uppercase underline underline-offset-4 hover:text-signal">How it works</Link>
+        </div>
       </div>
 
       {show && (

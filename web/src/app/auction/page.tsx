@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader, Section } from "@/components/blocks";
 import { CreateRoom, JoinRoom } from "@/components/auction/room-forms";
 import { pageMeta } from "@/lib/site";
@@ -12,8 +13,7 @@ export const metadata: Metadata = pageMeta({
 const RULES = [
   ["₹120 cr", "purse per franchise"],
   ["18–25", "players per squad"],
-  ["8", "overseas players at most"],
-  ["₹5–25 L", "bid steps, rising with the price"],
+  ["8", "overseas at most"],
 ] as const;
 
 export default async function AuctionPage({ searchParams }: { searchParams: Promise<{ mode?: string; year?: string }> }) {
@@ -21,16 +21,16 @@ export default async function AuctionPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-14">
       <PageHeader
-        kicker="IPL Auction · mega auction, a real auction replayed, or skip straight to the season"
+        kicker="IPL Auction"
         title={<>Build a squad. <span className="text-signal">Outbid the room.</span></>}
-        sub="Every player who has played the IPL in the last three seasons goes under the hammer, priced from their recent T20 form. Play with friends using a room code, or against AI franchises that bid by need and budget."
+        sub="Against friends, bots or both."
       />
 
-      <dl className="grid grid-cols-2 gap-px border-y bg-border sm:grid-cols-4">
+      <dl className="grid grid-cols-3 gap-px border-y bg-border sm:grid-cols-3">
         {RULES.map(([v, l]) => (
-          <div key={l} className="bg-background px-4 py-4 sm:px-5">
+          <div key={l} className="bg-background px-3 py-4 sm:px-5">
             <dt className="sr-only">{l}</dt>
-            <dd className="font-display text-4xl leading-none font-black tnum">{v}</dd>
+            <dd className="font-display text-3xl leading-none font-black tnum sm:text-4xl">{v}</dd>
             <dd className="mt-1.5 font-mono text-[11px] tracking-wide text-muted-foreground uppercase">{l}</dd>
           </div>
         ))}
@@ -45,16 +45,8 @@ export default async function AuctionPage({ searchParams }: { searchParams: Prom
         </Section>
       </div>
 
-      <p className="max-w-2xl font-mono text-[11px] leading-relaxed text-muted-foreground">
-        Real auctions: squads, purses, sets and results from Wikipedia&apos;s record of the 16 December 2025 (IPL 2026) and
-        16 December 2026 (IPL 2027) auctions (CC BY-SA 4.0). Three 2027 sales are corrected from{" "}
-        <a className="underline underline-offset-2" href="https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-auction-full-list-players-sold-final-bid-price">Wisden&apos;s list</a>.
-        Purses are the cap (₹125 cr, then ₹130 cr) minus the retained salaries listed there.
-      </p>
-      <p className="max-w-2xl font-mono text-[11px] leading-relaxed text-muted-foreground">
-        Fair prices are a stats estimate, not real auction history: recent T20 form, scored against others in the same role,
-        plus IPL and international experience, scaled to the money in the room. Bots bid up to what a player is worth to them:
-        more when their squad is short of that role, more when they hold a lot of money per open slot.
+      <p className="text-sm text-muted-foreground">
+        <Link href="/methodology#auction" className="underline underline-offset-4 hover:text-signal">Where the squads and prices come from</Link>
       </p>
     </div>
   );

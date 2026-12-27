@@ -2,13 +2,16 @@
 
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { PlayerSlot, type P } from "@/components/compare-picker";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FORMAT_LABEL } from "@/lib/api";
-import { choices, KNOB_LABEL, KNOBS, LAB_FORMATS, labPath, type LabFormat, type LabState } from "@/lib/lab";
+import { choices, KNOB_LABEL, LAB_FORMATS, labPath, readLab, type Knob, type LabFormat, type LabState } from "@/lib/lab";
 import { cn } from "@/lib/utils";
+
+// Tucked away at first: most people want the players and the moment.
+const EXTRA = ["intent", "ground", "balls"] as const;
 
 type Shown = LabState & { batter: P; bowler: P };
 
@@ -29,6 +32,11 @@ export function Scenario({ state, batter, bowler }: { state: LabState; batter: P
     });
   }
   const options = choices(now.format);
+  const start0 = readLab({ format: now.format });
+  const [more, setMore] = useState(EXTRA.some((k) => state[k] !== start0[k]));
+  const knob = (k: Knob) => (
+    <Choice key={k} label={KNOB_LABEL[k]} value={now[k]} options={options[k]} onPick={(v) => go({ [k]: v })} />
+  );
 
   return (
     <div className="border bg-card" aria-busy={waiting}>
@@ -43,9 +51,12 @@ export function Scenario({ state, batter, bowler }: { state: LabState; batter: P
       <div className="grid grid-cols-1 gap-x-8 gap-y-5 border-t p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-3">
         <Choice label="Format" value={now.format} onPick={(v) => go({ format: v as LabFormat })}
           options={LAB_FORMATS.map((f) => ({ value: f, label: FORMAT_LABEL[f] }))} />
-        {KNOBS.map((k) => (
-          <Choice key={k} label={KNOB_LABEL[k]} value={now[k]} options={options[k]} onPick={(v) => go({ [k]: v })} />
-        ))}
+        {(["stage", "in"] as const).map(knob)}
+        <button type="button" aria-expanded={more} onClick={() => setMore(!more)}
+          className="tap justify-self-start font-mono text-xs uppercase underline underline-offset-4 hover:text-signal md:col-span-full">
+          {more ? "Fewer choices" : "More choices"}
+        </button>
+        {more && EXTRA.map(knob)}
       </div>
     </div>
   );
