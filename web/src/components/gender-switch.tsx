@@ -11,11 +11,11 @@ const setCookie = (g: Gender) => {
   document.cookie = `gully_g=${g === "female" ? "w" : "m"}; path=/; max-age=${YEAR}; samesite=lax`;
 };
 // Pages whose lists follow the switch: flipping it reloads them on the other side.
-const FOLLOWS = ["/players", "/venues", "/compare"];
+const FOLLOWS = ["/players", "/venues", "/compare", "/lab", "/lab/teams"];
 // A single player's, ground's or pair's page: flipping it goes to that side's list.
-const SUBJECT = ["/players/", "/venues/", "/compare/"];
+const SUBJECT = ["/players/", "/venues/", "/compare/", "/lab/teams/"];
 // Men's only for now: the switch shows Men and Women can't be picked.
-const MEN_ONLY = ["/xi", "/auction", "/lab"];
+const MEN_ONLY = ["/xi", "/auction"];
 const SIDE_EVENT = "gully:side";
 
 /** Put on a page about one player or ground: the switch shows that page's side. */

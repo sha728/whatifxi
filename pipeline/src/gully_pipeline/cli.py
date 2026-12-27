@@ -33,8 +33,10 @@ def main(argv: list[str] | None = None) -> None:
     sc.add_argument("names", nargs="*", help="Cricsheet unique names (default: 10 preset players)")
 
     sub.add_parser("legends", help="Rebuild reference/legends.csv from Wikipedia infoboxes")
-    sub.add_parser("simbase", help="Write the simulator's base_rates.json from parsed data")
-    sub.add_parser("simwickets", help="Write the simulator's set_and_dismissals.json (getting set, wicket kinds)")
+    for name, what in (("simbase", "base_rates.json from parsed data"),
+                       ("simwickets", "set_and_dismissals.json (getting set, wicket kinds)")):
+        sm = sub.add_parser(name, help=f"Write the simulator's {what}")
+        sm.add_argument("--women", action="store_true", help="only the women's part, leaving the men's as it is")
     sub.add_parser("names", help="Fetch full names + Wikipedia titles from Wikidata")
     sub.add_parser("portraits", help="Player photos from Wikimedia Commons (free licences only), with credits")
     sub.add_parser("auction2026", help="IPL 2026 auction + retentions from Wikipedia (mini mode)")
@@ -102,9 +104,9 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     if args.cmd == "simbase":
-        from .simbase import OUT_PATH, build_simbase
+        from .simbase import OUT_PATH, build_simbase, build_womens_simbase
         t0 = time.perf_counter()
-        res = build_simbase(PARQUET_DIR / "all", DB_PATH)
+        res = (build_womens_simbase if args.women else build_simbase)(PARQUET_DIR / "all", DB_PATH)
         for name, env in res["envs"].items():
             fi = env["first_innings"]
             print(f"{name:11} first innings n={fi['innings']:5} mean={fi['mean']:6} "
@@ -114,9 +116,9 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.cmd == "simwickets":
         from .simwickets import OUT_PATH as WK_PATH
-        from .simwickets import build_simwickets
+        from .simwickets import build_simwickets, build_womens_simwickets
         t0 = time.perf_counter()
-        res = build_simwickets(PARQUET_DIR / "all", DB_PATH)
+        res = (build_womens_simwickets if args.women else build_simwickets)(PARQUET_DIR / "all", DB_PATH)
         for fam, cur in res["set"].items():
             for phase, fs in cur["factors"].items():
                 print(f"{fam:5} {phase:7} getting set, W / 6 by balls faced: "

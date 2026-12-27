@@ -1,6 +1,7 @@
-"""Validate (and optionally calibrate) the simulator against real IPL matches.
+"""Validate (and optionally calibrate) the simulator against real IPL matches, or women's
+T20Is and the WPL (``--env W-T20I`` / ``--env WPL``).
 
-Replays completed, uninterrupted IPL matches with the real squads (batting order
+Replays completed, uninterrupted matches with the real squads (batting order
 and bowlers chosen from pre-match information) and toss outcome, K times each, and compares
 simulated vs real:
 
@@ -18,6 +19,10 @@ earlier data, recency-weighted (``--half-life``); ``career`` uses all data (in-s
 
     uv run python scripts/validate_sim.py --fit 2024 2025 --years 2026 2026
     uv run python scripts/validate_sim.py --years 2024 2026
+    uv run python scripts/validate_sim.py --env W-T20I --fit 2020 2024 --years 2025 2026
+
+Form ratings exist from aggregate.FORM_FIRST_AS_OF on; fitting on earlier years needs a
+build with an earlier one.
 """
 
 from __future__ import annotations
@@ -48,10 +53,23 @@ def q(con, sql, params=None):
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
-def load_matches(con, y0: int, y1: int) -> list[dict]:
+WOMENS_SIDES = ("Australia", "Bangladesh", "England", "India", "Ireland", "New Zealand", "Pakistan",
+                "South Africa", "Sri Lanka", "West Indies")
+
+
+def matches_sql(env_name: str) -> str:
+    """Which real matches an environment is judged on."""
+    if env_name == "W-T20I":
+        full = "(" + ", ".join(f"'{t}'" for t in WOMENS_SIDES) + ")"
+        return (f"gender = 'female' AND team_type = 'international' AND match_type IN ('T20', 'IT20') "
+                f"AND team1 IN {full} AND team2 IN {full}")
+    return "event_name = 'Women''s Premier League'" if env_name == "WPL" else "event_name = 'Indian Premier League'"
+
+
+def load_matches(con, y0: int, y1: int, env_name: str = "IPL_recent") -> list[dict]:
     matches = q(con, f"""
         SELECT match_id, season, start_date, team1, team2, winner, result FROM m
-        WHERE event_name = 'Indian Premier League' AND overs = 20 AND method IS NULL
+        WHERE {matches_sql(env_name)} AND overs = 20 AND method IS NULL
           AND result IN ('win', 'tie') AND year(start_date) BETWEEN {y0} AND {y1}
           AND match_id IN (SELECT match_id FROM d GROUP BY 1 HAVING max(innings) = 2)
         ORDER BY start_date, match_id
@@ -279,7 +297,9 @@ def in_season_profiles(con, matches: list[dict], env, half_life: int, weight: fl
 
 
 def season_year(mt: dict) -> int:
-    return int(str(mt["season"])[:4])
+    """The year it was played in: ratings use data from before it. (A season is not
+    enough: "2025/26" matches in January can use all of 2025.)"""
+    return int(str(mt["start_date"])[:4])
 
 
 def build_teams(mt: dict, prof: dict) -> dict[str, Team]:
@@ -466,16 +486,16 @@ def main(argv=None) -> int:
             CREATE TEMP VIEW m AS SELECT * FROM read_parquet('{PQ.as_posix()}/matches.parquet');
             CREATE TEMP VIEW mp AS SELECT * FROM read_parquet('{PQ.as_posix()}/match_players.parquet');
         """)
-        test = load_matches(con, *args.years)
-        fit_set = load_matches(con, *args.fit) if args.fit else []
+        test = load_matches(con, *args.years, args.env)
+        fit_set = load_matches(con, *args.fit, args.env) if args.fit else []
         ids = {p for m in test + fit_set for t in m["teams"].values() for p in t["xi"] + t["impact"]}
         years = {season_year(m) for m in test + fit_set}
         if args.ratings == "career":
-            career = load_profiles(con, ids, env, league_adjusted=not args.no_league_adjust,
+            career = load_profiles(con, ids, env, env.family, league_adjusted=not args.no_league_adjust,
                                    matchups=not args.no_matchups)
             profs = {y: career for y in years}
         else:
-            profs = {y: load_profiles(con, ids, env, as_of=y, half_life=args.half_life,
+            profs = {y: load_profiles(con, ids, env, env.family, as_of=y, half_life=args.half_life,
                                       league_adjusted=not args.no_league_adjust,
                                       matchups=not args.no_matchups) for y in years}
             if args.in_season:

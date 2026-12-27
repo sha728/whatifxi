@@ -38,12 +38,12 @@ RETIRED = "('retired hurt', 'retired not out', 'retired out')"
 FAM = "CASE f.format WHEN 'ODI' THEN 'ODI' WHEN 'Test' THEN 'Test' ELSE 'T20' END"
 
 
-def _set_curves(con) -> dict:
+def _set_curves(con, fam: str = FAM, formats: str = "TRUE") -> dict:
     bucket = "CASE " + " ".join(f"WHEN faced < {hi} THEN {i}" for i, hi in enumerate(EDGES[1:])) + \
              f" ELSE {len(EDGES) - 1} END"
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE sb AS
-        SELECT {FAM} AS fam, {TEST_PHASE.format(table='d')} AS phase, d.batter_id,
+        SELECT {fam} AS fam, {TEST_PHASE.format(table='d')} AS phase, d.batter_id,
                row_number() OVER (PARTITION BY d.match_id, d.innings, d.batter_id
                                   ORDER BY d.over, d.ball_in_over) - 1 AS faced,
                CASE WHEN d.is_wicket AND d.player_out_id = d.batter_id
@@ -52,7 +52,7 @@ def _set_curves(con) -> dict:
                     WHEN d.runs_batter = 2 THEN 3 WHEN d.runs_batter = 4 THEN 5
                     WHEN d.runs_batter >= 6 THEN 6 ELSE 4 END AS o
         FROM d JOIN match_formats f USING (match_id)
-        WHERE coalesce(d.wides, 0) = 0;
+        WHERE coalesce(d.wides, 0) = 0 AND {formats};
         CREATE OR REPLACE TEMP TABLE sok AS
             SELECT fam, batter_id FROM sb GROUP BY ALL HAVING count(*) >= {MIN_BATTER_BALLS};
         CREATE OR REPLACE TEMP TABLE srate AS
@@ -101,12 +101,12 @@ def _set_curves(con) -> dict:
     return out
 
 
-def _dismissal_mix(con) -> dict:
+def _dismissal_mix(con, fam: str = FAM, formats: str = "TRUE") -> dict:
     kinds = ", ".join(f"'{k}'" for k in CREDITED)
     rows = con.execute(f"""
-        SELECT {FAM} AS fam, coalesce(p.bowling_style, 'unknown') AS style, d.wicket_kind, count(*)
+        SELECT {fam} AS fam, coalesce(p.bowling_style, 'unknown') AS style, d.wicket_kind, count(*)
         FROM d JOIN match_formats f USING (match_id) LEFT JOIN players p ON p.id = d.bowler_id
-        WHERE d.is_wicket AND d.wicket_kind IN ({kinds})
+        WHERE d.is_wicket AND d.wicket_kind IN ({kinds}) AND {formats}
         GROUP BY ALL
     """).fetchall()
     counts: dict = {}
@@ -125,6 +125,23 @@ def build_simwickets(parquet_dir: Path, db_path: Path, out: Path = OUT_PATH) -> 
         con.execute(f"CREATE TEMP VIEW d AS SELECT * FROM read_parquet('{pq}/deliveries.parquet') "
                     "WHERE NOT is_super_over AND coalesce(gender, 'male') = 'male'")
         result = {"set": _set_curves(con), "dismissals": _dismissal_mix(con)}
+    old = json.loads(out.read_text()) if out.exists() else {}
+    for part in result:         # women's families are kept (build_womens_simwickets)
+        result[part].update({k: v for k, v in old.get(part, {}).items() if k.startswith("W")})
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1))
     return result
+
+
+def build_womens_simwickets(parquet_dir: Path, db_path: Path, out: Path = OUT_PATH) -> dict:
+    """Adds (or refreshes) women's T20s, leaving the men's families as they are."""
+    result = json.loads(out.read_text())
+    only = ("'W-T20'", "f.format = 'W-T20'")
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        con.execute(f"CREATE TEMP VIEW d AS SELECT * FROM read_parquet('{parquet_dir.as_posix()}/deliveries.parquet') "
+                    "WHERE NOT is_super_over AND gender = 'female'")
+        new = {"set": _set_curves(con, *only), "dismissals": _dismissal_mix(con, *only)}
+    for part, by in new.items():
+        result[part].update(by)
+    out.write_text(json.dumps(result, indent=1))
+    return new

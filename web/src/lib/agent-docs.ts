@@ -27,7 +27,7 @@ const SECTIONS: { title: string; links: [string, string, string][] }[] = [
     title: "Games",
     links: [
       ["What If Lab", u("/lab"), "any batter against any bowler in a chosen situation: likely runs and the chance of a wicket"],
-      ["Team v team", u("/lab/teams"), "any two sides from any years, or an all-time XI, in a best of five played ball by ball"],
+      ["Team v team", u("/lab/teams"), "any two sides from any years, or an all-time XI, in a best of five played ball by ball; men's cricket, and women's T20Is from 2018"],
       ["XI Builder", u("/xi"), "draft an XI from any era and play it against others in the match engine"],
       ["Today's XI", u("/xi/leaderboard"), "the daily challenge leaderboard"],
       ["Auction", u("/auction"), "host an IPL-style auction room with friends, then simulate the season"],

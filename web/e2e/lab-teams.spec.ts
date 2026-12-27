@@ -143,3 +143,28 @@ test("choose the ground and who bats first", async ({ page }) => {
   await page.waitForURL(/match\?.*first=b/);
   await expect(page.getByText(/^Toss:/)).toHaveCount(0);
 });
+
+test("women's sides: switch over, play, and search finds women only", async ({ page }) => {
+  await page.goto("/lab/teams");
+  await content(page).getByRole("radio", { name: "Women" }).click();
+  await page.waitForURL(/format=W-T20I/);
+  await expect(page.getByRole("group", { name: "India 2026" })).toContainText("Smriti Mandhana");
+  // The Lab's other half stays on the women's side, and so does the switch at the top.
+  await page.getByRole("link", { name: "Batter v bowler" }).click();
+  await expect(content(page).getByRole("radio", { name: "Women" })).toBeChecked();
+  await expect(content(page).getByRole("link", { name: /Mandhana v Schutt/ })).toBeVisible();
+  await page.getByRole("link", { name: "Team v team" }).first().click();
+  await page.getByRole("button", { name: "Australia 2020 v India 2020" }).click();
+  await page.waitForURL(/seed=\d+/);
+  await expect(page.getByRole("region", { name: "Result" })).toContainText(/Australia 2020 win|India 2020 win|All square/);
+
+  await page.getByRole("button", { name: "Swap Alyssa Healy" }).click();
+  await page.getByPlaceholder("Type a name…").fill("Smith");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await expect(page.getByRole("option", { name: "Steve Smith" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await content(page).getByRole("radio", { name: "Men", exact: true }).click();
+  await page.waitForURL(/format=IPL/);
+  await expect(page.getByRole("group", { name: "Mumbai Indians" })).toBeVisible();
+});

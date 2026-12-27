@@ -130,7 +130,7 @@ export default async function Methodology() {
       <Section id="lab" n={++n} title="What If Lab: batter v bowler">
         <P>
           The odds come from each player&apos;s whole ball-by-ball record in that kind of cricket, including how the batter does against pace or spin and the bowler against
-          left- or right-handers. Their own past meetings aren&apos;t used, because most pairs have met for too few balls to say much. It is a simulation, not a prediction.
+          left- or right-handers. Women&apos;s T20Is have ratings and scoring rates of their own, from women&apos;s cricket alone. Their own past meetings aren&apos;t used, because most pairs have met for too few balls to say much. It is a simulation, not a prediction.
         </P>
       </Section>
 
@@ -146,6 +146,10 @@ export default async function Methodology() {
           In a year&apos;s side, players are rated as they were that year: their career record, moved by how that year compared with it (all T20 cricket for the IPL and T20Is).
           One year is a small sample, so it only moves a player part of the way, and less for averages than for scoring rates. Anyone who hardly played that year,
           and every all-time side, goes on whole careers. A ground makes boundaries easier or harder for both sides, by how its first-innings totals compare with the average.
+        </P>
+        <P>
+          For women the Lab plays T20Is only, between ten leading sides from 2018 on: too many earlier matches, and too many ODIs, are missing from the ball-by-ball records.
+          Tuned on 186 real matches from 2024 to 2026, it plays them out within 2% of their average total and picks the winner about 7 times in 10.
         </P>
         </div>
       </Section>

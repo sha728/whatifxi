@@ -214,7 +214,32 @@ def test_every_classic_on_the_page_is_offered(client):
     import re
     from pathlib import Path
     page = (Path(__file__).parents[2] / "web/src/lib/lab-teams.ts").read_text(encoding="utf8")
-    classics = re.findall(r'\{ format: "(\w+)", a: "([^"]+)", b: "([^"]+)" \}', page)
-    assert len(classics) >= 6
+    classics = re.findall(r'\{ format: "([\w-]+)", a: "([^"]+)", b: "([^"]+)" \}', page)
+    assert len(classics) >= 10
     for fmt, a, b in classics:
         assert [len(s["xi"]) for s in ask(client, "/sides", format=fmt, a=a, b=b)] == [11, 11]
+
+
+MANDHANA = "5d2eda89"
+
+
+def test_womens_sides(client):
+    offered = ask(client, "", format="W-T20I")
+    teams = {t["team"]: t for t in offered["teams"]}
+    assert set(teams) == set(lab_teams.WOMENS_SIDES)
+    assert all(min(t["years"]) >= lab_teams.WOMENS_FROM and not t["best"] for t in teams.values())
+    assert len(offered["grounds"]) >= 15
+    q = {"format": "W-T20I", "a": "Australia:2020", "b": "India:2020", "seed": 4}
+    s = ask(client, **q)
+    assert {"Alyssa Healy", "Beth Mooney", "Ellyse Perry"} <= {p["name"] for p in s["sides"][0]["xi"]}
+    assert s == ask(client, **q)
+    totals = [i["runs"] for m in s["matches"] for i in m["scores"]]
+    assert 100 < sum(totals) / len(totals) < 190
+    for old in ("Australia:2016", "Australia:best", "Zimbabwe:2026"):
+        ask(client, status=404, **{**q, "a": old})
+
+
+def test_men_and_women_dont_meet(client):
+    ask(client, "/sides", status=422, a=f"ids:{MANDHANA}", b="Mumbai Indians:best")
+    ask(client, "/sides", status=422, format="W-T20I", a=f"ids:{KOHLI}", b="India:2024")
+    assert ask(client, "/sides", format="W-T20I", a=f"ids:{MANDHANA}@2024", b="India:2024")[0]["xi"][0]["year"] == 2024

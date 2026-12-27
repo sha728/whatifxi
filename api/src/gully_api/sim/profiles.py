@@ -25,6 +25,10 @@ from .rates import OUTCOMES, PHASES, RUNS, Env, counts_to_vector, normalise
 K_OVERALL_BAT = 250
 K_OVERALL_BOWL = 300
 K_PHASE = 150
+# Women's T20s: small samples say less, as standards differ more between the sides they were
+# made against. On women's T20Is of 2020-24, 500-1000 balls picked winners best (Brier 0.194-0.195
+# against 0.204 at 250, with a 4-year half-life).
+K_OVERALL = {"W-T20": (500, 600)}
 # Prior ratio vectors (W, 0, 1, 2, 3, 4, 6) come from the data via env.priors:
 # observed / context-expected outcomes for players with small samples, by role.
 #   tail_bat        - specialist bowlers batting
@@ -138,6 +142,7 @@ def from_phase_rows(player: dict, rows: list[dict], env: Env, league_adjusted: b
             exp_wides += ew if ew is not None else r["balls"] * env.wide_rate[p]
             exp_noballs += en if en is not None else r["balls"] * env.noball_rate[p]
     role = player["role"]
+    k_bat, k_bowl = K_OVERALL.get(env.family, (K_OVERALL_BAT, K_OVERALL_BOWL))
     faced, bowled = sum(bat_n.values()), sum(bowl_n.values())
 
     # Wides/no-balls: observed vs context-expected, shrunk over ~300 balls of prior.
@@ -150,8 +155,8 @@ def from_phase_rows(player: dict, rows: list[dict], env: Env, league_adjusted: b
         id=player["id"],
         name=player["name"],
         role=role,
-        bat=_shrink(bat_c, bat_x, env.bat_base, bat_prior(role, env), K_OVERALL_BAT),
-        bowl=_shrink(bowl_c, bowl_x, env.bowl_base, bowl_prior(role, env), K_OVERALL_BOWL),
+        bat=_shrink(bat_c, bat_x, env.bat_base, bat_prior(role, env), k_bat),
+        bowl=_shrink(bowl_c, bowl_x, env.bowl_base, bowl_prior(role, env), k_bowl),
         wide=extra_rate(wides, exp_wides, env.wide_rate),
         noball=extra_rate(noballs, exp_noballs, env.noball_rate),
         balls_bowled=bowled,

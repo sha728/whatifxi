@@ -14,8 +14,8 @@ from dataclasses import dataclass, replace
 from .profiles import Profile, _tilt, expected
 
 # (runs, wickets), in balls.
-K_BAT = {"T20": (500, 1000), "ODI": (1000, 1500), "Test": (1500, 2000)}
-K_BOWL = {"T20": (500, 1000), "ODI": (1500, 1000), "Test": (3000, 3000)}
+K_BAT = {"T20": (500, 1000), "W-T20": (300, 750), "ODI": (1000, 1500), "Test": (1500, 2000)}
+K_BOWL = {"T20": (500, 1000), "W-T20": (300, 1000), "ODI": (1500, 1000), "Test": (3000, 3000)}
 CLAMP = (0.7, 1.45)
 MIN_BALLS = 30      # faced or bowled in the year, or there's nothing to go on
 

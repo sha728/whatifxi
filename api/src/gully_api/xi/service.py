@@ -58,6 +58,8 @@ FORMATS: dict[str, FormatSpec] = {
     "IPL": FormatSpec("IPL", "T20", {"2008–12": (2008, 2012), "2013–17": (2013, 2017),
                                      "2018–22": (2018, 2022), "2023–26": (2023, 2026)}, "franchise", 10, 20),
 }
+# What the match engine can play: the XI Builder's formats, and women's T20Is in the Lab.
+PLAYABLE = {**FORMATS, "W-T20I": FormatSpec("W-T20I", "W-T20", {}, "nation", 8, 20)}
 LEGEND_ERA_END = 2000      # legends fill eras before Cricsheet's ball-by-ball coverage
 MIN_CANDIDATES = 4         # an era/side combination must offer at least this many
 LIST_SIZE = 15             # candidates shown per spin
@@ -493,7 +495,7 @@ def profiles(conn, fmt: str, ids: list[str], recent: bool = False) -> dict[str, 
     2024-26 (scripts/rating_check.py) track batters' strike rates far better with
     recent form than with the whole career. The XI Builder keeps career ratings:
     it drafts players by era, and form would fade a 2010 great toward average."""
-    spec = FORMATS[fmt]
+    spec = PLAYABLE[fmt]
     env = load_env(spec.env)
     out: dict[str, Profile] = {}
     legend_ids = [i for i in ids if i.startswith("L-")]

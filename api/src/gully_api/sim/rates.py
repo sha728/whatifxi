@@ -141,7 +141,7 @@ def load_env(name: str) -> Env:
     family = e.get("family") or {20: "T20", 50: "ODI"}[overs]
     base = raw["envs"][family]
     # Remaining-runs tables (win probability, chase intent) exist for limited overs only.
-    res = raw["resources"].get(str(overs), {"env": family, "mean": [], "sd": []})
+    res = raw["resources"].get(e.get("resources", str(overs)), {"env": family, "mean": [], "sd": []})
     # Rescale the all-time remaining-runs table to this environment's scoring level.
     scale = e["first_innings"]["mean"] / raw["envs"][res["env"]]["first_innings"]["mean"]
 

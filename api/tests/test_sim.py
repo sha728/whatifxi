@@ -413,3 +413,21 @@ def test_calibration_by_bowling_kind(env):
     bowl.kind = None
     unknown = _Match(e, 1, False).combined(bat, bowl, "middle")
     assert spin[0] > 1.8 * pace[0] and unknown == pace       # no spin cell for others: per-phase values
+
+
+def test_womens_envs_stand_apart():
+    """Women's T20s have their own baseline, priors, remaining runs and set curves."""
+    men, wpl, t20i = load_env("IPL_recent"), load_env("WPL"), load_env("W-T20I")
+    for w in (wpl, t20i):
+        assert w.family == "W-T20"
+        assert w.priors != men.priors
+        assert w.bat_base != men.bat_base
+    six = lambda e: e.bat_env["middle"][6]  # noqa: E731
+    assert six(t20i) < six(wpl) < six(men)
+    import json
+    from pathlib import Path
+
+    import gully_api.sim as sim
+    raw = json.loads((Path(sim.__file__).parent / "data" / "set_and_dismissals.json").read_text())
+    for part in ("set", "dismissals"):
+        assert raw[part]["W-T20"] != raw[part]["T20"]

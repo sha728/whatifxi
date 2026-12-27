@@ -2,13 +2,14 @@
 
 import { PlayIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { FormatPick } from "@/components/lab/format-pick";
 import { useTeams } from "@/components/lab/teams-state";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { FORMAT_LABEL } from "@/lib/api";
-import { LAB_FORMATS, type LabFormat } from "@/lib/lab";
-import { chosenKey, isFull, isOwn, readSide, sideKey, sideName, startSides, CLASSICS, newSeed, type GroundChoice, type TeamChoice } from "@/lib/lab-teams";
+import { genderOf } from "@/lib/api";
+import type { LabFormat } from "@/lib/lab";
+import { chosenKey, isFull, isOwn, readSide, sideKey, sideName, startSides, classicsFor, newSeed, type GroundChoice, type TeamChoice } from "@/lib/lab-teams";
 import { cn } from "@/lib/utils";
 
 /** Two sides and a format, all in the address. A series is played once it has a seed. */
@@ -18,20 +19,15 @@ export function PickSides({ teams, grounds }: { teams: TeamChoice[]; grounds: Gr
   const ready = isFull(now.a) && isFull(now.b);
   function pickFormat(format: LabFormat) {
     const [a, b] = startSides(format);
-    // Players chosen one by one stay; a team starts again from this format's own.
-    go({ format, a: now.a.startsWith("ids:") ? now.a : a, b: now.b.startsWith("ids:") ? now.b : b, at: undefined, seed: undefined });
+    // Players chosen one by one stay (unless it's now the women's side, or the men's);
+    // a team starts again from this format's own.
+    const stays = (key: string) => key.startsWith("ids:") && genderOf(format) === genderOf(now.format);
+    go({ format, a: stays(now.a) ? now.a : a, b: stays(now.b) ? now.b : b, at: undefined, seed: undefined });
   }
   return (
     <div className="border bg-card" aria-busy={waiting}>
       <div className="border-b p-4 sm:p-5">
-        <ToggleGroup type="single" variant="outline" spacing={0} value={now.format} aria-label="Format"
-          className="w-full sm:max-w-md" onValueChange={(v) => v && v !== now.format && pickFormat(v as LabFormat)}>
-          {LAB_FORMATS.map((f) => (
-            <ToggleGroupItem key={f} value={f} className="h-10 min-w-0 flex-1 text-xs data-[state=on]:bg-signal data-[state=on]:font-semibold data-[state=on]:text-signal-foreground">
-              {FORMAT_LABEL[f]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <FormatPick value={now.format} onPick={pickFormat} />
       </div>
       <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-[1fr_auto_1fr] md:items-end">
         <SideSlot label="First side" tone="a" value={now.a} ownName={sideName(now, "a")} teams={teams} onPick={(a) => go({ a, an: undefined, seed: undefined })} />
@@ -85,7 +81,7 @@ export function PickSides({ teams, grounds }: { teams: TeamChoice[]; grounds: Gr
           <div className="label mb-2">Or play a classic</div>
           {/* One line to swipe along on a phone. */}
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-            {CLASSICS.map((c) => (
+            {classicsFor(genderOf(now.format)).map((c) => (
               <button key={`${c.format}${c.a}${c.b}`} type="button" disabled={playing}
                 onClick={() => go({ ...c, an: undefined, bn: undefined, at: undefined, first: undefined, seed: newSeed() })}
                 className="tap h-11 shrink-0 border bg-background px-3 text-sm whitespace-nowrap hover:border-signal hover:text-signal">

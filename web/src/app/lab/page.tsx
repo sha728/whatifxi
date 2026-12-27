@@ -6,8 +6,9 @@ import { BowlIt } from "@/components/lab/bowl-it";
 import { LabTabs } from "@/components/lab/lab-tabs";
 import { Scenario } from "@/components/lab/scenario";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { API_URL, api, displayName, fmt, FORMAT_LABEL, type HeadToHead, type PlayerProfile } from "@/lib/api";
-import { choices, labPath, readLab, type Duel, type LabQuery, type LabState } from "@/lib/lab";
+import { API_URL, api, displayName, fmt, FORMAT_LABEL, genderOf, type HeadToHead, type PlayerProfile } from "@/lib/api";
+import { siteGender } from "@/lib/gender";
+import { choices, labPath, readLab, type Duel, type LabFormat, type LabQuery, type LabState } from "@/lib/lab";
 import { pageMeta } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +23,13 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   return pageMeta({ title: TITLE, description: DESCRIPTION, ...(Object.keys(await searchParams).length ? { noindex: true } : { path: "/lab" }) });
 }
 
-const TRY = [
+const TRY: (LabQuery & { format: LabFormat; label: string })[] = [
   { bat: "ba607b88", bowl: "462411b3", format: "IPL", stage: "death", in: "set", label: "Kohli, well set, v Bumrah at the death" },
   { bat: "30a45b23", bowl: "462411b3", format: "Test", stage: "PP", balls: "60", label: "Smith v Bumrah with the new ball" },
   { bat: "4a8a2e3b", bowl: "5f547c8b", format: "IPL", stage: "death", intent: "attack", label: "Dhoni attacking Rashid at the death" },
+  { bat: "5d2eda89", bowl: "17608a6f", format: "W-T20I", stage: "PP", label: "Mandhana v Schutt in the powerplay" },
+  { bat: "321644de", bowl: "cdb82f1c", format: "W-T20I", stage: "middle", in: "in", label: "Healy, off to a start, v Ecclestone" },
+  { bat: "53cd8da6", bowl: "7673c908", format: "W-T20I", stage: "death", intent: "attack", label: "Harmanpreet attacking Amelia Kerr at the death" },
 ];
 
 async function player(id?: string) {
@@ -50,7 +54,8 @@ async function ask(s: LabState): Promise<{ duel?: Duel; error?: string }> {
 }
 
 export default async function LabPage({ searchParams }: { searchParams: SP }) {
-  const s = readLab(await searchParams);
+  const q = await searchParams;
+  const s = readLab(q, await siteGender(typeof q.g === "string" ? q.g : undefined));
   const both = Boolean(s.bat && s.bowl);
   const [batter, bowler, { duel, error }, met] = await Promise.all([
     player(s.bat), player(s.bowl),
@@ -71,7 +76,7 @@ export default async function LabPage({ searchParams }: { searchParams: SP }) {
       {!both && (
         <Section title="Or start with one of these">
           <ul className="grid grid-cols-1 gap-px border bg-border md:grid-cols-3">
-            {TRY.map(({ label, ...q }) => (
+            {TRY.filter((t) => genderOf(t.format) === genderOf(s.format)).map(({ label, ...q }) => (
               <li key={label} className="bg-card">
                 {/* nofollow: search engines needn't walk through every scenario */}
                 <Link href={labPath(readLab(q))} rel="nofollow" className="block h-full p-4 text-sm font-medium hover:text-signal sm:p-5">{label}</Link>

@@ -21,11 +21,11 @@ from .db import get_conn
 from .sim.engine import _aggression, _Match
 from .sim.profiles import Profile
 from .sim.rates import OUTCOMES, PHASES, RUNS, Env, load_env
-from .xi.service import FORMATS, profiles
+from .xi.service import PLAYABLE, profiles
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 
-LabFormat = Literal["Test", "ODI", "T20I", "IPL"]
+LabFormat = Literal["Test", "ODI", "T20I", "IPL", "W-T20I"]
 Phase = Literal["PP", "middle", "death"]
 Batter = Literal["new", "in", "set"]
 Intent = Literal["safe", "normal", "attack"]
@@ -84,6 +84,12 @@ class Duel(BaseModel):
     outcomes: list[str]
     odds: list[Odds]                # for bowling it ball by ball in the browser
     wicket_kinds: dict[str, float]  # how the wicket would fall
+
+
+def check_side(fmt: str, genders: set[str]) -> None:
+    """Men's formats are for men and women's for women: their ratings don't share a scale."""
+    if genders - {"female" if fmt.startswith("W-") else "male"}:
+        raise HTTPException(422, "Women and men can't meet in the Lab: their ratings aren't on the same scale.")
 
 
 @cache
@@ -177,7 +183,7 @@ def get_duel(
     ground: Ground = "normal",
     balls: Annotated[int, Query(ge=6, le=60)] = 12,
 ) -> Duel:
-    """One batter against one bowler (men's cricket: the engine isn't fitted on women's)."""
+    """One batter against one bowler (for women, T20Is only: the engine isn't fitted on more)."""
     if batter == bowler:
         raise HTTPException(422, "Pick two different players.")
     found = {r["id"]: r["gender"] for r in conn.execute(
@@ -185,12 +191,11 @@ def get_duel(
     for pid in (batter, bowler):
         if pid not in found:
             raise HTTPException(404, f"Player not found: {pid}")
-        if found[pid] == "female":
-            raise HTTPException(422, "The Lab covers men's cricket only for now.")
+    check_side(format, set(found.values()))
     prof = profiles(conn, format, [batter, bowler])
     bat, bowl = prof[batter], prof[bowler]
     return Duel(
         format=format, phase=phase, batter_state=batter_state, intent=intent, ground=ground, balls=balls,
         batter=LabPlayer(id=bat.id, name=bat.name, balls=bat.balls_faced, thin=bat.balls_faced < THIN),
         bowler=LabPlayer(id=bowl.id, name=bowl.name, balls=bowl.balls_bowled, thin=bowl.balls_bowled < THIN),
-        **duel(load_env(FORMATS[format].env), bat, bowl, phase, batter_state, intent, ground, balls))
+        **duel(load_env(PLAYABLE[format].env), bat, bowl, phase, batter_state, intent, ground, balls))
