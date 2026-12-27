@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Nothing, PageHeader, Scoreboard, Section } from "@/components/blocks";
 import { MeetingCard } from "@/components/head-to-head";
 import { BowlIt } from "@/components/lab/bowl-it";
+import { LabTabs } from "@/components/lab/lab-tabs";
 import { Scenario } from "@/components/lab/scenario";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API_URL, api, displayName, fmt, FORMAT_LABEL, type HeadToHead, type PlayerProfile } from "@/lib/api";
@@ -57,13 +58,14 @@ export default async function LabPage({ searchParams }: { searchParams: SP }) {
     both ? api<HeadToHead>("/h2h", { a: s.bat, b: s.bowl, format: s.format }).catch(() => null) : null,
   ]);
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader
-        kicker="What If Lab · batter v bowler · men’s cricket"
+        kicker="What If Lab"
         title={duel ? <>{duel.batter.name} <span className="text-muted-foreground">v</span> <span className="text-chart-2">{duel.bowler.name}</span></>
           : <>What if they <span className="text-signal">met?</span></>}
-        sub={duel ? undefined : "Any batter against any bowler, in any situation, even if they never played each other."}
+        className="mb-0"
       />
+      <LabTabs active="/lab" />
       <Scenario state={s} batter={batter} bowler={bowler} />
       {error && <Nothing title="Hmm">{error}</Nothing>}
       {!both && (
@@ -92,13 +94,12 @@ function Result({ duel, met, s }: { duel: Duel; met: HeadToHead | null; s: LabSt
     <>
       <Section n={1} title="What would happen" aside={`${duel.balls} balls, or until out`}>
         <Scoreboard items={[
-          { label: "Chance of a wicket", value: `${fmt(f.out_pct)}%`, emphasis: true, hint: `average pair ${fmt(avg.out_pct)}%`,
+          { label: "Chance of a wicket", value: `${fmt(f.out_pct)}%`, emphasis: true, hint: `average ${fmt(avg.out_pct)}%`,
             help: `In 100 goes at this, ${bowler.name} gets ${batter.name} out about ${fmt(f.out_pct)} times. Run outs aren’t counted.` },
-          { label: "Likely runs", value: fmt(f.runs, 1), hint: `average pair ${fmt(avg.runs, 1)}`,
+          { label: "Likely runs", value: fmt(f.runs, 1), hint: `average ${fmt(avg.runs, 1)}`,
             help: `The average over every way it could go. Half the time it lands between ${f.runs_low} and ${f.runs_high}.` },
-          { label: "Strike rate", value: fmt(f.strike_rate), hint: `average pair ${fmt(avg.strike_rate)}`, help: "Runs per 100 balls faced" },
-          { label: "Dot balls", value: `${fmt(f.dot_pct)}%`, hint: `average pair ${fmt(avg.dot_pct)}%` },
-          { label: "Fours and sixes", value: `${fmt(f.boundary_pct)}%`, hint: `average pair ${fmt(avg.boundary_pct)}%`, help: "Share of balls hit for four or six" },
+          { label: "Strike rate", value: fmt(f.strike_rate), hint: `average ${fmt(avg.strike_rate)}`, help: "Runs per 100 balls faced" },
+          { label: "Fours and sixes", value: `${fmt(f.boundary_pct)}%`, hint: `average ${fmt(avg.boundary_pct)}%`, help: "Share of balls hit for four or six" },
         ]} />
         {thin && (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -145,14 +146,12 @@ function Result({ duel, met, s }: { duel: Duel; met: HeadToHead | null; s: LabSt
       <Section n={4} title="When they really met" aside={`${FORMAT_LABEL[duel.format]} · career`}>
         {met?.a_bats ? <MeetingCard m={met.a_bats} batter={batter.name} bowler={bowler.name} tone="a" />
           : <Nothing title="No real record">
-              {met ? `They haven’t met for six balls or more in ${FORMAT_LABEL[duel.format]} cricket on record. That’s what the Lab is for.` : "Couldn’t load their real record just now."}
+              {met ? `Hardly a ball between them in ${FORMAT_LABEL[duel.format]} cricket. That’s what the Lab is for.` : "Couldn’t load their real record just now."}
             </Nothing>}
       </Section>
 
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        A simulation, not a prediction. It’s worked out from each player’s whole ball-by-ball record in this kind of cricket,
-        including how the batter does against pace or spin and the bowler against left- or right-handers. Their own past
-        meetings aren’t used, because most pairs have met for too few balls to say much.
+      <p className="text-sm text-muted-foreground">
+        A simulation, not a prediction. <Link href="/methodology#lab" className="underline underline-offset-4 hover:text-signal">How it works</Link>
       </p>
     </>
   );

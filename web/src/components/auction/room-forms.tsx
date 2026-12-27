@@ -61,7 +61,7 @@ export function CreateRoom({ initialMode = "mega", initialYear = DEFAULT_YEAR }:
         </Field>
       )}
       {mode === "mega" && (
-        <Field label="Franchises" hint="Fewer teams, shorter auction: the pool scales with the room.">
+        <Field label="Franchises" hint="Fewer teams, shorter auction.">
           <ToggleGroup type="single" value={String(teams)} variant="outline"
             onValueChange={(v) => { if (!v) return; const n = Number(v); setTeams(n); setFriends((f) => Math.min(f, n - 1)); }}>
             {TEAMS.map((n) => <ToggleGroupItem key={n} value={String(n)} className="w-12 font-mono">{n}</ToggleGroupItem>)}
@@ -75,7 +75,7 @@ export function CreateRoom({ initialMode = "mega", initialYear = DEFAULT_YEAR }:
           <Button type="button" variant="outline" size="icon" onClick={() => setFriends((f) => Math.min(teams - 1, f + 1))} aria-label="More friends">+</Button>
         </div>
       </Field>
-      {mode !== "squads" && <Field label="Clock" hint={speed === "normal" ? "15 s to open a player, 10 s after each bid." : "8 s to open, 5 s after each bid."}>
+      {mode !== "squads" && <Field label="Clock" hint={speed === "normal" ? "10 seconds after each bid." : "5 seconds after each bid."}>
         <ToggleGroup type="single" value={speed} variant="outline" onValueChange={(v) => v && setSpeed(v as "normal" | "fast")}>
           <ToggleGroupItem value="normal" className="px-4 font-mono text-xs uppercase">Normal</ToggleGroupItem>
           <ToggleGroupItem value="fast" className="px-4 font-mono text-xs uppercase">Fast</ToggleGroupItem>

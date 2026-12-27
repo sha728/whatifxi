@@ -47,38 +47,13 @@ const MATCHUPS = [
   { href: "/compare/rohit-sharma-vs-virat-kohli-740742ef-ba607b88?format=IPL", a: "Kohli", b: "Rohit", f: "IPL" },
 ];
 
-// What each game asks of you, in three short steps. Numbers follow the rules in the
-// API (xi/service.py, auction/rules.json, season/).
-const HOW = [
+const GAMES = [
   { kicker: "XI Builder", title: "Draft across eras", art: "xi", href: "/xi", cta: "Draft an XI",
-    line: "One XI from any era, against the all-time Greats.",
-    steps: [
-      "Spin: each lands on an era and a nation, or an IPL franchise.",
-      "Take up to four from a spin. Eleven spins fill your XI.",
-      "Play five matches against the all-time Greats.",
-    ],
-    note: "Today's XI: the same draw for everyone, with a leaderboard." },
+    line: "Pick an XI from any era. Beat the all-time Greats." },
   { kicker: "Auction", title: "Outbid the room", art: "auction", href: "/auction", cta: "Host an auction",
-    line: "A squad against friends, bots or both, on real IPL rules.",
-    steps: [
-      "Host a mega auction, or replay the real 2026 or 2027 one. Friends join by code.",
-      "Bid live for 18 to 25 players, eight overseas at most.",
-      "Take your squad into a full season.",
-    ] },
+    line: "Build an IPL squad against friends or bots." },
   { kicker: "Season", title: "Skip to the season", art: "season", href: "/auction?mode=squads", cta: "Play a season",
-    line: "No auction: a real 2026 squad straight into the league.",
-    steps: [
-      "Pick a franchise and its real 2026 squad.",
-      "Name your XI, captain and Impact Player.",
-      "Play the league and playoffs, live or skipped.",
-    ] },
-];
-
-// How hosting works, for the "Play with friends" band.
-const STEPS = [
-  "Pick an auction or skip straight to the season.",
-  "Share the six-letter code. No accounts, no sign-up.",
-  "Everyone takes a franchise; bots run the rest.",
+    line: "Take a real 2026 squad to the title." },
 ];
 
 export default async function Home() {
@@ -127,7 +102,7 @@ export default async function Home() {
               "query-input": "required name=search_term_string",
             },
           },
-          ...HOW.map((g) => ({
+          ...GAMES.map((g) => ({
             "@type": "WebApplication",
             name: `${SITE_NAME} ${g.kicker}`,
             url: `${SITE_URL}${g.href}`,
@@ -151,16 +126,14 @@ export default async function Home() {
       {/* Hero */}
       <section className="-mt-8 grid grid-cols-1 gap-10 pt-10 lg:grid-cols-[1.25fr_1fr] lg:items-start">
         <div>
-          <div className="label mb-4">Stats and games · men&apos;s and women&apos;s cricket · every ball since 2001</div>
+          <div className="label mb-4">Men&apos;s and women&apos;s cricket since 2001</div>
           <h1 className="font-display text-[clamp(3rem,8.5vw,7rem)] leading-[0.84] font-black tracking-tight whitespace-nowrap uppercase">
             Every ball.<br />
             Look it up.<br />
             <span className="text-signal">Then play it.</span>
           </h1>
           <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-foreground/85">
-            Ten million deliveries turned into player pages, head-to-heads and ground records.
-            Then a match engine: draft an XI, run an IPL auction or take a real squad through a
-            season, alone or with friends.
+            Cricket stats for every player, and games you play with them.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" variant="outline" className="h-11 font-mono uppercase">
@@ -184,10 +157,9 @@ export default async function Home() {
         <Scoreboard key={gender} boards={boards} />
       </section>
 
-      {/* How each game plays: the dock at the bottom is the quick way in, this says what you'd be doing */}
-      <Section n={1} title="How the games work">
+      <Section n={1} title="Play">
         <div className="grid grid-cols-1 gap-px border bg-border lg:grid-cols-3">
-          {HOW.map((g) => (
+          {GAMES.map((g) => (
             <article key={g.title} className="flex flex-col gap-5 bg-card p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -198,15 +170,6 @@ export default async function Home() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- small fixed-size render */}
                 <img src={`/art/games/${g.art}.webp`} alt="" width={96} height={96} className="-mt-2 -mr-2 size-24 shrink-0" />
               </div>
-              <ol className="space-y-2.5">
-                {g.steps.map((step, i) => (
-                  <li key={i} className="flex gap-3 text-sm">
-                    <span className="grid size-5 shrink-0 place-items-center bg-foreground font-mono text-[10px] font-bold text-background">{i + 1}</span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-              {g.note && <p className="border-l-2 border-signal pl-3 text-xs text-muted-foreground">{g.note}</p>}
               {/* Pinned to the bottom so the three buttons line up whatever the copy above. */}
               <Button asChild size="lg" variant="outline" className="mt-auto h-11 w-full font-mono uppercase sm:w-fit">
                 <Link href={g.href}>{g.cta}<ArrowRightIcon /></Link>
@@ -225,7 +188,7 @@ export default async function Home() {
             <div className="font-mono text-xs tracking-widest uppercase opacity-80">Head to head</div>
             <h2 className="mt-2 font-display text-6xl leading-[0.85] font-black uppercase sm:text-7xl">Settle it.</h2>
             <p className="mt-3 max-w-sm text-sm opacity-90">
-              Any two players, one format, any span of years, ranked against everyone with 500+ balls.
+              Any two players, side by side.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-px bg-signal-foreground/20 sm:grid-cols-2">
@@ -248,8 +211,7 @@ export default async function Home() {
           <div className="label mb-2"><span className="text-signal">03</span> · Play with friends</div>
           <h2 className="font-display text-5xl leading-[0.9] font-black uppercase sm:text-6xl">One code.<br />Ten franchises.</h2>
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-            Auctions and seasons are rooms. Share the code and everyone runs their own team; whatever&apos;s
-            left goes to bots that bid and pick by need. Every match is played ball by ball.
+            Everyone runs a team. Bots take the rest.
           </p>
           <div className="mt-6">
             <QuickPlay label="Play a season alone" variant="outline" />
@@ -262,14 +224,7 @@ export default async function Home() {
               <div className="label">Start one</div>
               <h3 className="mt-1 font-display text-3xl leading-none font-black uppercase">Create a room</h3>
             </div>
-            <ol className="flex-1 space-y-2.5">
-              {STEPS.map((step, i) => (
-                <li key={i} className="flex gap-3 text-sm">
-                  <span className="grid size-5 shrink-0 place-items-center bg-foreground font-mono text-[10px] font-bold text-background">{i + 1}</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
+            <p className="flex-1 text-sm text-muted-foreground">Share the code with friends. No sign-up.</p>
             <Button asChild size="lg" className="h-11 w-full font-mono uppercase sm:w-fit">
               <Link href="/auction"><GavelIcon weight="fill" />Create room</Link>
             </Button>

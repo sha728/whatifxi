@@ -14,6 +14,7 @@ test("pick a batter and a bowler, change the scenario, play it out", async ({ pa
   // Every choice goes into the address, and the figures follow it.
   await page.getByRole("radio", { name: "Death overs" }).click();
   await page.waitForURL(/stage=death/);
+  await page.getByRole("button", { name: "More choices" }).click();
   await page.getByRole("radio", { name: "Attacking" }).click();
   await page.waitForURL(/intent=attack/);
   await expect(page.getByRole("radio", { name: "Attacking" })).toBeChecked();

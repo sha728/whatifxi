@@ -6,6 +6,7 @@ import { ImpactPanel } from "@/components/player/impact";
 import { BOARD_HELP } from "@/components/player/metrics";
 import { Portrait } from "@/components/player/portrait";
 import { Scouting, scout } from "@/components/player/scouting";
+import { More } from "@/components/player/more";
 import { SectionNav } from "@/components/player/section-nav";
 import { SortTable } from "@/components/sort-table";
 import { ReportIssue } from "@/components/report-issue";
@@ -140,18 +141,15 @@ export default async function PlayerPage({ params, searchParams }: Props) {
   const hasGrounds = (bats && batVenues.length > 0) || (bowls && bowlVenues.length > 0);
   const nav = cur ? [
     { id: "overview", label: "Overview" },
-    ...(hasImpact ? [{ id: "impact", label: "Impact" }] : []),
     { id: "form", label: "Form" },
+    { id: "career", label: "Career" },
+    ...(hasImpact ? [{ id: "impact", label: "Impact" }] : []),
     ...(hasPhases || matchups.length ? [{ id: "matchups", label: "Matchups" }] : []),
     ...(splits && splits.format === format ? [{ id: "splits", label: "Splits" }] : []),
     ...(hasRivals ? [{ id: "rivals", label: "Rivals" }] : []),
     ...(hasGrounds ? [{ id: "grounds", label: "Grounds" }] : []),
-    { id: "career", label: "Career" },
   ] : [];
   const missing = missingMatches(prof, format);
-  // Sections are numbered in the order they appear, whichever show.
-  let count = 0;
-  const no = () => ++count;
   // "India 2008–2026/27 · Royal Challengers Bangalore 2007/08–2023"
   const teams = (prof.teams ?? []).filter((t) => t.format === format).slice(0, 3);
   const years = (a: string | number | null, b: string | number | null) => (a == null ? null : a === b || b == null ? String(a) : `${a}–${b}`);
@@ -236,25 +234,19 @@ export default async function PlayerPage({ params, searchParams }: Props) {
               )}
             </div>
             {(notes.good.length > 0 || notes.watch.length > 0 || notes.profile.length > 0) && (
-              <Section n={no()} title="Scouting notes" aside={`${FORMAT_LABEL[format!]} · career`}>
+              <Section title="Scouting notes" aside={`${FORMAT_LABEL[format!]} · career`}>
                 <Scouting notes={notes} />
               </Section>
             )}
             {ranked && (
-              <Section n={no()} title="Where they rank" aside={`${FORMAT_LABEL[format!]} · career`}>
+              <Section title="Where they rank" aside={`${FORMAT_LABEL[format!]} · career`}>
                 <RankList ranks={ranked} sides={sides} />
               </Section>
             )}
           </div>
 
-          {hasImpact && (
-            <Section id="impact" n={no()} title="Match impact" aside={`${FORMAT_LABEL[format!]} · career`}>
-              <ImpactPanel ranks={ranked!} sides={sides} />
-            </Section>
-          )}
-
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.7fr_1fr]">
-            <Section id="form" n={no()} title="Season by season" aside={FORMAT_LABEL[format!]}>
+            <Section id="form" title="Season by season" aside={FORMAT_LABEL[format!]}>
               {seasons.length > 1 ? (
                 <SeasonChart showBowling={bowls} initial={bowlerFirst ? "bowl" : "bat"}
                   data={seasons.map((s) => ({ season: s.season!, runs: s.runs, bat_avg: s.bat_avg,
@@ -262,7 +254,7 @@ export default async function PlayerPage({ params, searchParams }: Props) {
               ) : <Nothing title="One season">Only one season in this format so far.</Nothing>}
             </Section>
 
-            <Section n={no()} title="How they get out" aside={outs ? `${outs} dismissals` : undefined}>
+            <Section title="How they get out" aside={outs ? `${outs} dismissals` : undefined}>
               {dismissals.length ? (
                 <ul className="space-y-3.5">
                   {dismissals.map((d, i) => (
@@ -281,15 +273,23 @@ export default async function PlayerPage({ params, searchParams }: Props) {
             </Section>
           </div>
 
+          <Career formats={prof.formats} active={format} />
+
+          <div className="border-t">
+          {hasImpact && (
+            <More id="impact" title="Match impact" about="How much they swing games">
+              <ImpactPanel ranks={ranked!} sides={sides} />
+            </More>
+          )}
           {(hasPhases || matchups.length > 0) && (
-            <div id="matchups" className="scroll-mt-8 space-y-12">
+            <More id="matchups" title="Matchups" about="Early or late overs, pace or spin">
           {phases.length > 0 && (
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
               {(bowlerFirst ? (["bowl", "bat"] as const) : (["bat", "bowl"] as const)).map((role) => {
                 const rows = phases.filter((p) => p.role === role);
                 if (!rows.length || (role === "bowl" && !bowls) || (role === "bat" && !bats)) return null;
                 return (
-                  <Section key={role} n={no()} title={role === "bat" ? "Batting by phase" : "Bowling by phase"} className="lg:only:col-span-2">
+                  <Section key={role} title={role === "bat" ? "Batting by phase" : "Bowling by phase"} className="lg:only:col-span-2">
                     <div className="border-y">
                       <Table>
                         <TableHeader>
@@ -331,7 +331,7 @@ export default async function PlayerPage({ params, searchParams }: Props) {
                   const rows = matchups.filter((m) => m.role === role);
                   if (!rows.length || (role === "bowl" && !bowls) || (role === "bat" && !bats)) return null;
                   return (
-                    <Section key={role} n={no()} title={role === "bat" ? "Against pace and spin" : "Against left- and right-handers"}
+                    <Section key={role} title={role === "bat" ? "Against pace and spin" : "Against left- and right-handers"}
                       aside={famLabel} className="lg:only:col-span-2">
                       <MatchupTable rows={rows} />
                     </Section>
@@ -342,18 +342,18 @@ export default async function PlayerPage({ params, searchParams }: Props) {
             </div>
           )}
 
-            </div>
+            </More>
           )}
 
           {splits && splits.format === format && (
-            <Section id="splits" n={no()} title="Splits" aside={`${FORMAT_LABEL[format!]} · career`}>
+            <More id="splits" title="Splits" about="Chasing, opponents, batting position">
               <SplitsPanel splits={splits} isTest={format === "Test"}
                 sides={roles.filter((r) => (r === "bat" ? (cur.balls_faced ?? 0) >= 60 : bowls))} />
-            </Section>
+            </More>
           )}
 
           {hasRivals && (
-            <div id="rivals" className="scroll-mt-8">
+            <More id="rivals" title="Rivals" about="Who gets the better of whom">
           {rivals && rivals.format === format && (
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
               {(bowlerFirst ? (["bowl", "bat"] as const) : (["bat", "bowl"] as const)).map((role) => {
@@ -363,7 +363,7 @@ export default async function PlayerPage({ params, searchParams }: Props) {
                 if ((!first.rows.length && !second.rows.length) || (role === "bowl" && !bowls) || (role === "bat" && !bats)) return null;
                 return (
                   // Alone in the row (one role to show), its two lists sit side by side.
-                  <Section key={role} n={no()} title={role === "bat" ? "Rivals · batting" : "Rivals · bowling"} aside="24+ balls"
+                  <Section key={role} title={role === "bat" ? "Rivals · batting" : "Rivals · bowling"} aside="24+ balls"
                     className="group/rivals lg:only:col-span-2">
                     <div className="space-y-6 lg:group-only/rivals:grid lg:group-only/rivals:grid-cols-2 lg:group-only/rivals:gap-12 lg:group-only/rivals:space-y-0">
                       {[first, second].filter((x) => x.rows.length).map((x) => (
@@ -379,22 +379,22 @@ export default async function PlayerPage({ params, searchParams }: Props) {
             </div>
           )}
 
-            </div>
+            </More>
           )}
 
           {hasGrounds && (
-            <div id="grounds" className="scroll-mt-8">
+            <More id="grounds" title="Best grounds" about="Where they do it most">
           {(batVenues.length > 0 || bowlVenues.length > 0) && (
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
               {bats && batVenues.length > 0 && (
-                <Section n={no()} title="Best grounds · bat" aside="3+ innings" className="lg:only:col-span-2">
+                <Section title="Best grounds · bat" aside="3+ innings" className="lg:only:col-span-2">
                   <VenueTable rows={batVenues} cols={["Inns", "Runs", "Avg", "SR"]} hot={1}
                     cells={(v) => [fmt(v.bat_innings), fmt(v.runs), fmt(v.bat_avg, 2), fmt(v.bat_sr, 1)]}
                     values={(v) => [v.bat_innings, v.runs, v.bat_avg, v.bat_sr]} />
                 </Section>
               )}
               {bowls && bowlVenues.length > 0 && (
-                <Section n={no()} title="Best grounds · ball" aside="10+ overs" className="lg:only:col-span-2">
+                <Section title="Best grounds · ball" aside="10+ overs" className="lg:only:col-span-2">
                   <VenueTable rows={bowlVenues} cols={["Overs", "Wkts", "Econ"]} hot={1}
                     cells={(v) => [overs(v.balls_bowled), fmt(v.wickets), fmt(v.bowl_econ, 2)]}
                     values={(v) => [v.balls_bowled, v.wickets, v.bowl_econ]} />
@@ -402,12 +402,12 @@ export default async function PlayerPage({ params, searchParams }: Props) {
               )}
             </div>
           )}
-            </div>
+            </More>
           )}
+          </div>
         </>
       )}
 
-      <Career formats={prof.formats} active={format} n={no} />
       <PopularPairs title={`Compare ${displayName(player)}`} player={player.id} />
       <ReportIssue page={`/players/${player.id}${format ? `?format=${format}` : ""}`} />
     </div>
@@ -432,13 +432,13 @@ function VenueTable({ rows, cols, cells, values, hot }: {
   );
 }
 
-function Career({ formats, active, n }: { formats: FormatStats[]; active?: Format; n: () => number }) {
+function Career({ formats, active }: { formats: FormatStats[]; active?: Format }) {
   if (!formats.length) return null;
   const bowled = formats.filter((f) => f.balls_bowled > 0);
   const row = (f: FormatStats) => cn(f.format === active && "bg-signal-soft hover:bg-signal-soft");
   return (
     <div id="career" className="scroll-mt-8 space-y-10">
-      <Section n={n()} title="Career · batting">
+      <Section title="Career · batting">
         <div className="border-y">
           <Table>
             <TableHeader>
@@ -464,7 +464,7 @@ function Career({ formats, active, n }: { formats: FormatStats[]; active?: Forma
         </div>
       </Section>
       {bowled.length > 0 && (
-        <Section n={n()} title="Career · bowling">
+        <Section title="Career · bowling">
           <div className="border-y">
             <Table>
               <TableHeader>

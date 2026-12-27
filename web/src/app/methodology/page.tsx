@@ -108,14 +108,49 @@ export default async function Methodology() {
         </P>
       </Section>
 
-      <Section n={++n} title="The match engine">
+      <Section id="engine" n={++n} title="The match engine">
         <div className="space-y-4">
           <P>
             The XI Builder, auction and season games play every match a ball at a time. Each player&apos;s batting and bowling, phase by phase, comes from the balls they
             actually faced and bowled, measured against the league they played in. Pace or spin, left- or right-hander, how they usually get out and how batters get set the
             longer they stay in all shape each delivery, and a chase presses when the rate climbs. The same seed replays the same match.
           </P>
+          <P>
+            Tests run on a newer engine: two innings each, declarations, follow-on and weather. Legends from before 2001 are rated on their career records, with strike
+            rates estimated where none was recorded.
+          </P>
           <P>Wins added, Impact and the rankings above describe careers only: they never feed the match engine.</P>
+        </div>
+      </Section>
+
+      <Section id="lab" n={++n} title="What If Lab: batter v bowler">
+        <P>
+          The odds come from each player&apos;s whole ball-by-ball record in that kind of cricket, including how the batter does against pace or spin and the bowler against
+          left- or right-handers. Their own past meetings aren&apos;t used, because most pairs have met for too few balls to say much. It is a simulation, not a prediction.
+        </P>
+      </Section>
+
+      <Section id="team-v-team" n={++n} title="What If Lab: team v team">
+        <P>
+          A year&apos;s side is drawn from that year&apos;s regulars, weighing how often they played and how good they were; a season across two years counts mostly in the second.
+          &quot;All-time&quot; does the same over everyone with enough matches for the team, and starts where our records do: Tests from December 2001, ODIs from 2002, T20Is from 2005,
+          the IPL from 2008. Swap anyone, or choose all eleven: there are no rules on
+          roles, and they bat where you put them. Players are rated on their whole careers, not on one year. Every match is played on the match engine.
+        </P>
+      </Section>
+
+      <Section id="auction" n={++n} title="Auction squads and prices">
+        <div className="space-y-4">
+          <P>
+            Real auctions: squads, purses, sets and results from Wikipedia&apos;s record of the 16 December 2025 (IPL 2026) and 16 December 2026 (IPL 2027) auctions (CC BY-SA 4.0).
+            Three 2027 sales are corrected from{" "}
+            <a className="underline underline-offset-4 hover:text-signal" href="https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-auction-full-list-players-sold-final-bid-price">Wisden&apos;s list</a>.
+            Purses are the cap (₹125 cr, then ₹130 cr) minus the retained salaries listed there.
+          </P>
+          <P>
+            Fair prices are a stats estimate, not real auction history: recent T20 form, scored against others in the same role, plus IPL and international experience, scaled to
+            the money in the room. Bots bid up to what a player is worth to them: more when their squad is short of that role, more when they hold a lot of money per open slot.
+          </P>
         </div>
       </Section>
 

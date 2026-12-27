@@ -10,6 +10,7 @@ import { DailyRank } from "@/components/xi/daily-rank";
 import { SeriesStats } from "@/components/xi/series-stats";
 import { ShareBox } from "@/components/xi/share-box";
 import { fmt, NotFound, ROLE_LABEL } from "@/lib/api";
+import { startSides, teamsPath } from "@/lib/lab-teams";
 import { cn } from "@/lib/utils";
 import { captainText, XI_COPY, xiApi, type CaptainInfo, type Challenge, type MatchSummary } from "@/lib/xi";
 
@@ -152,6 +153,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
             <ShareBox path={replay} />
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline"><Link href={replay}>Redraft these spins <ArrowRightIcon /></Link></Button>
+              <Button asChild variant="outline"><Link href={teamsPath({ format: c.format, a: `xi:${c.slug}`, b: startSides(c.format)[0] })} rel="nofollow">Play another team</Link></Button>
               <Button asChild variant="ghost"><Link href={`/xi/${c.format}/draft`}><ShuffleIcon />New draw</Link></Button>
             </div>
             {lost && (
