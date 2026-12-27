@@ -12,7 +12,7 @@ of that year, so faster scoring everywhere doesn't look like form."""
 import duckdb
 
 P = "pipeline/data/parquet/all"
-FAM = {"T20": "('T20','IT20')", "ODI": "('ODI')", "Test": "('Test')"}
+FAM = {"T20": "('T20','IT20')", "ODI": "('ODI')", "Test": "('Test')", "W-T20": "('T20','IT20')"}
 KS = (0, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000, 1e9)
 
 for fam, types in FAM.items():
@@ -23,7 +23,7 @@ for fam, types in FAM.items():
             WITH d AS (SELECT {who} AS pid, year(start_date::date) AS y, hash(match_id) % 2 AS half,
                               {runs} AS r, coalesce(({outs})::int, 0) AS w
                        FROM '{P}/deliveries.parquet'
-                       WHERE gender = 'male' AND match_type IN {types} AND NOT is_super_over AND {balls}),
+                       WHERE gender = '{'female' if fam.startswith('W-') else 'male'}' AND match_type IN {types} AND NOT is_super_over AND {balls}),
                  l AS (SELECT y, avg(r) AS lr, avg(w) AS lw FROM d GROUP BY y)
             SELECT pid, y, half, count(*) AS n, sum(r) AS r, sum(w) AS w, count(*) * any_value(lr) AS er, count(*) * any_value(lw) AS ew
             FROM d JOIN l USING (y) GROUP BY ALL""")
@@ -41,5 +41,5 @@ for fam, types in FAM.items():
                     s += (bo - be * c * f) ** 2 / be
                 loss[k] = s / len(rows)
             best = min(loss, key=loss.get)
-            print(f"{fam:4} {who[:-3]:6} {what:7} n={len(rows):6}  best K={best:g}  " +
+            print(f"{fam:5} {who[:-3]:6} {what:7} n={len(rows):6}  best K={best:g}  " +
                   " ".join(f"{k:g}:{loss[k] / loss[1e9]:.4f}" for k in KS[1:-1]), flush=True)

@@ -40,3 +40,14 @@ test("a scenario that can't be worked out says so", async ({ page }) => {
   await page.goto("/lab?bat=ba607b88&bowl=nobody");
   await expect(content(page).getByText("isn’t in the records")).toBeVisible();
 });
+
+test("women's T20Is: a duel, and crossing over starts again", async ({ page }) => {
+  await page.goto("/lab?g=w");
+  await content(page).getByRole("link", { name: /Mandhana v Schutt/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Smriti Mandhana v Megan Schutt");
+  await content(page).getByRole("radio", { name: "Men", exact: true }).click();
+  await page.waitForURL(/format=IPL/);
+  await expect(content(page).getByRole("combobox").first()).toContainText("Pick a player");
+  await page.goto("/lab?format=IPL&bat=5d2eda89&bowl=462411b3");
+  await expect(content(page).getByText("can't meet in the Lab")).toBeVisible();
+});

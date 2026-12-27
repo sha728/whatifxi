@@ -56,6 +56,40 @@ overs in a row, and keeps the two best death bowlers' last overs for the death.
   (0 = none, 1, 2, 4), so validation can rate players as they stood before each
   season. Postgres gets only the current ratings, with the 4-year half-life.
 
+## Women's T20s
+
+Women's T20Is and the WPL have a family of their own, `W-T20`: base rates, remaining-runs
+table, role priors, getting-set curves, dismissal kinds, league strengths (1 = full-member
+T20Is) and matchups all come from women's matches only. ODIs and Tests are left out: too few
+matches in the data. `W-T20I` covers matches between the ten leading sides (Zimbabwe, a full
+member, have not beaten one of them, and their record against associates rates them far too high).
+Overall ratings are shrunk over 500 / 600 balls instead of 250 / 300.
+
+`validate_sim.py --env W-T20I` / `--env WPL`, form ratings (December 2026):
+
+| | fitted on all recent matches | fitted without 2026, tested on 2026 |
+|---|---|---|
+| T20I first innings, sim / real | 144.8 / 147.4 (186 matches) | 139.3 / 150.1 (79) |
+| T20I winners picked, Brier | 68.8%, 0.200 | 72.0%, 0.205 |
+| WPL first innings, sim / real | 155.8 / 160.6 (88) | 149.7 / 169.1 (22) |
+| WPL winners picked, Brier | 56.8%, 0.247 | 45.0%, 0.270 |
+
+- Scoring rises every year, so a fit falls behind: refit when a season ends.
+- WPL sides are too even to call. An Elo rating did no better (2026: 0.261-0.272).
+- For T20Is, Elo scored 0.188-0.194 on 2020-24 against 0.184 for the uncalibrated engine, but
+  0.180-0.186 on 2026 against 0.205.
+- Tried and dropped: rating players against the exact opponents they faced. On 2020-24 it
+  picked winners slightly worse.
+
+The Lab plays these T20Is (`W-T20I`; not the WPL, whose winners it can't call): the ten sides
+from 2018, no all-time sides, as too much before 2017 is missing. Batter v bowler was fitted on
+those sides' balls since 2018; on unseen 2024-26 balls, in thirds, it said 91 / 116 / 141 runs per
+100 balls and 89 / 116 / 143 were scored. Grounds in the UAE and Zimbabwe are left out: they
+mostly held qualifiers between smaller sides, so their totals say little about the ground.
+
+After the pipeline change reaches a database's ratings (women's league strengths and matchups),
+reload it, or women's sides are rated as if every opponent were equally strong.
+
 ## Data files (regenerate after a data refresh)
 
 | File | Made by | Contents |

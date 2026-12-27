@@ -23,27 +23,35 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .db import get_conn
-from .lab import LabFormat
+from .lab import LabFormat, check_side
 from .season.lineup import _normalise, quality, strengths
 from .sim import Team, load_env, simulate_match, simulate_test
 from .sim.awards import player_of_series
 from .sim.profiles import Profile
 from .sim.years import Tally, in_year
 from .xi.service import (
-    DraftError, FORMATS, FULL_MEMBERS, IPL_ALIASES, IPL_SEASON_YEAR, MAX_OVERSEAS_IPL, _season_year, _summary, profiles,
+    DraftError, FULL_MEMBERS, IPL_ALIASES, IPL_SEASON_YEAR, MAX_OVERSEAS_IPL, PLAYABLE, _season_year, _summary, profiles,
 )
 
 router = APIRouter(prefix="/lab/teams", tags=["lab"])
 
 MATCHES = 5
 # A national side's year needs this many matches to be worth offering; an IPL season always counts.
-YEAR_MATCHES = {"Test": 4, "ODI": 6, "T20I": 3, "IPL": 1}
+YEAR_MATCHES = {"Test": 4, "ODI": 6, "T20I": 3, "IPL": 1, "W-T20I": 3}
 # Matches for the side to be in the running for its best XI.
 BEST_MATCHES = {"Test": 20, "ODI": 40, "T20I": 20, "IPL": 30}
-# Grounds to choose from: the most used, among those that have staged Tests or the IPL.
+# Where women's T20Is have mostly been qualifiers between smaller sides, whose low totals say
+# little about the ground.
+QUALIFIER_CITIES = ["Dubai", "Abu Dhabi", "Sharjah", "Harare", "Bulawayo"]
+# The women's T20I sides the engine is fitted on, from when nearly all their matches are in the
+# records. No all-time sides: too much of what came before 2017 is missing.
+WOMENS_SIDES = ["India", "Australia", "England", "South Africa", "New Zealand", "Pakistan",
+                "Sri Lanka", "West Indies", "Bangladesh", "Ireland"]
+WOMENS_FROM = 2018
+# Grounds to choose from: the most used, among those that have staged Tests, the IPL or the WPL.
 GROUNDS = 30
 # A total moves with boundary rates to this power (scripts/ground_fit.py).
-ELASTICITY = {"IPL": 0.40, "T20I": 0.40, "ODI": 0.42, "Test": 0.38}
+ELASTICITY = {"IPL": 0.40, "T20I": 0.40, "ODI": 0.42, "Test": 0.38, "W-T20I": 0.46}
 K_GROUND = 15       # matches of "an average ground" behind each ground's record
 MAX_KEEPERS, MAX_BOWLERS, MIN_BOWLING = 2, 5, 5
 
@@ -72,7 +80,7 @@ def _squads(conn, fmt: str, team: str | None = None) -> dict[str, dict[int, dict
             "SELECT player_id, season, team, matches FROM player_teams WHERE format = %s "
             "AND (%s::text[] IS NULL OR team = ANY(%s))", (fmt, names, names)).fetchall():
         name = IPL_ALIASES.get(r["team"], r["team"])
-        if fmt != "IPL" and name not in FULL_MEMBERS:
+        if fmt != "IPL" and name not in (WOMENS_SIDES if fmt == "W-T20I" else FULL_MEMBERS):
             continue
         squad = out[name]
         squad[0][r["player_id"]] += r["matches"]
@@ -83,6 +91,8 @@ def _squads(conn, fmt: str, team: str | None = None) -> dict[str, dict[int, dict
 
 
 def _offered(fmt: str, year: int, squad: dict[str, float]) -> bool:
+    if fmt == "W-T20I" and year < WOMENS_FROM:
+        return False
     if year == 0:
         return sum(m >= BEST_MATCHES[fmt] for m in squad.values()) >= 14
     return len(squad) >= 11 and max(squad.values()) >= YEAR_MATCHES[fmt]
@@ -211,8 +221,7 @@ def _chosen_side(conn, fmt: str, listed: str) -> tuple[str, list[str], str | Non
         (fmt, ids, ids)).fetchall()}
     if len(known) < len(ids):
         raise HTTPException(404, "One of those players isn't in the records.")
-    if any(r["gender"] == "female" for r in known.values()):
-        raise HTTPException(422, "The Lab covers men's cricket only for now.")
+    check_side(fmt, {r["gender"] for r in known.values()})
     keepers = [i for i in ids if known[i]["role"] == "WK"]
     batters = [i for i in ids if known[i]["role"] == "BAT"]
     keeper = max(keepers, key=lambda i: known[i]["stumpings"]) if keepers else batters[-1] if batters else None
@@ -233,7 +242,7 @@ def _asked_years(listed: str) -> dict[str, int | None]:
 def _in_their_year(conn, fmt: str, prof: dict[str, Profile], years: dict[str, int]) -> dict[str, int]:
     """Moves each profile to the player's asked year, in place. Returns the years that
     had enough cricket in them to go on."""
-    fam = FORMATS[fmt].stats
+    fam = PLAYABLE[fmt].stats
     average = _averages(conn, fam)
     tallies: dict[str, list[Tally]] = {i: [Tally() for _ in range(4)] for i in years}
     for r in conn.execute(
@@ -343,9 +352,10 @@ def _grounds(conn, fmt: str) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT v.id, v.name, v.city, f.matches AS n, f.avg_first_innings AS total, "
         "coalesce(f.matches_recent, 0) AS n_now, f.avg_first_innings_recent AS total_now, "
-        "EXISTS (SELECT 1 FROM venue_format_stats t WHERE t.venue_id = v.id AND t.format IN ('Test', 'IPL')) AS top "
+        "EXISTS (SELECT 1 FROM venue_format_stats t WHERE t.venue_id = v.id AND t.format IN ('Test', 'IPL', 'WPL')) AS top "
         "FROM venue_format_stats f JOIN venues v ON v.id = f.venue_id "
-        "WHERE f.format = %s AND f.avg_first_innings IS NOT NULL ORDER BY f.matches DESC, v.id", (fmt,)).fetchall()
+        "WHERE f.format = %s AND f.avg_first_innings IS NOT NULL AND NOT coalesce(v.city = ANY(%s), false) "
+        "ORDER BY f.matches DESC, v.id", (fmt, QUALIFIER_CITIES if fmt == "W-T20I" else [])).fetchall()
     rows = [r for r in rows if r["top"]]
     now = [r for r in rows if r["n_now"] and r["total_now"]]
     mean = sum(r["total"] * r["n"] for r in rows) / max(sum(r["n"] for r in rows), 1)
@@ -393,7 +403,7 @@ class Series:
                      "ground": self.ground["ratio"] ** (1 / ELASTICITY[format]) if self.ground else 1.0}
 
     def play(self, n: int) -> dict[str, Any]:
-        env = load_env(FORMATS[self.format].env)
+        env = load_env(PLAYABLE[self.format].env)
         sim = simulate_test if env.is_test else simulate_match
         return sim(*self._teams, env, zlib.crc32(f"{self._key}:{n}".encode()), **self._how).to_dict()
 

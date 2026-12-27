@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { displayName, ROLE_LABEL } from "@/lib/api";
+import { displayName, genderOf, ROLE_LABEL } from "@/lib/api";
 import { chosenKey, isOwn, NAME_LENGTH, sideName, type LabPlayer as Player, type LabSide } from "@/lib/lab-teams";
 import { cn } from "@/lib/utils";
 
@@ -130,7 +130,7 @@ function FindPlayer({ taken, stay, onPick, children }: {
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const { players, loading } = useLookup(q, false, "male");
+  const { players, loading } = useLookup(q, false, genderOf(useTeams().now.format));
   const free = players.filter((p) => !taken.has(p.id));
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>

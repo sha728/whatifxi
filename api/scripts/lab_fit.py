@@ -11,7 +11,7 @@ one pair at a time, run too high and spread too wide. So for the Lab each format
   * ``average``: what really happened per ball at each stage (the average pair).
 Wickets are the bowler's only (no run outs), off balls that weren't wides or no-balls.
 
-    uv run --with numpy python scripts/lab_fit.py      (from api/; about a minute)
+    uv run --with numpy python scripts/lab_fit.py      (from api/; about a minute; "-- W-T20I" for one format)
 """
 
 from __future__ import annotations
@@ -28,10 +28,11 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "src"), str(HERE.parents[1] / "pipe
 
 from gully_api.sim.rates import PHASES, RUNS, load_env, wicket_context  # noqa: E402
 from gully_pipeline.aggregate import TEST_PHASE  # noqa: E402
-from validate_sim import DB, PQ, load_profiles  # noqa: E402
+from validate_sim import DB, PQ, WOMENS_SIDES, load_profiles  # noqa: E402
 
 OUT = HERE.parent / "src" / "gully_api" / "sim" / "data" / "lab.json"
-STATS = {"IPL": "T20", "T20I": "T20", "ODI": "ODI", "Test": "Test"}
+STATS = {"IPL": "T20", "T20I": "T20", "ODI": "ODI", "Test": "Test", "W-T20I": "W-T20"}
+WOMENS_FROM = 2018        # the matches the Lab's women's sides come from
 HELD_OUT = (2024, 2026)
 SPREADS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 
@@ -39,9 +40,13 @@ SPREADS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 def balls(con, fmt: str, edges: list[int]):
     """Every ball of the format: (year, phase, balls faced bucket, batter, bowler, outcome), counted."""
     bucket = "CASE " + " ".join(f"WHEN faced < {hi} THEN {i}" for i, hi in enumerate(edges[1:])) + f" ELSE {len(edges) - 1} END"
+    # A format is men's or women's; for women, only the leading sides' recent matches.
+    sides = "(" + ", ".join(f"'{t}'" for t in WOMENS_SIDES) + ")"
+    only = (f" AND year(start_date) >= {WOMENS_FROM} AND batting_team IN {sides} AND bowling_team IN {sides}"
+            if fmt.startswith("W-") else "")
     return con.execute(f"""
         WITH d AS (SELECT * FROM read_parquet('{PQ.as_posix()}/deliveries.parquet')
-                   WHERE NOT is_super_over AND coalesce(gender, 'male') = 'male'),
+                   WHERE NOT is_super_over{only}),
         x AS (SELECT year(d.start_date) AS yr, {TEST_PHASE.format(table='d')} AS phase, d.*,
                      row_number() OVER (PARTITION BY d.match_id, d.innings, d.batter_id
                                         ORDER BY d.over, d.ball_in_over) - 1 AS faced
@@ -150,7 +155,9 @@ def tried_average(rows: Rows) -> float:
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(2) as pool:
-        done = dict(zip(STATS, pool.map(fit, STATS)))
+        wanted = sys.argv[1:] or list(STATS)
+        done = dict(zip(wanted, pool.map(fit, wanted)))
     for text, _ in done.values():
         print(text)
-    OUT.write_text(json.dumps({k: v for k, (_, v) in done.items()}, indent=1) + "\n")
+    kept = json.loads(OUT.read_text()) if OUT.exists() else {}
+    OUT.write_text(json.dumps({**kept, **{k: v for k, (_, v) in done.items()}}, indent=1) + "\n")

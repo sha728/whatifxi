@@ -8,6 +8,7 @@ import { LineUps } from "@/components/lab/line-ups";
 import { ShareSeries } from "@/components/lab/share-series";
 import { TeamsProvider } from "@/components/lab/teams-state";
 import { api } from "@/lib/api";
+import { siteGender } from "@/lib/gender";
 import { lineups, matchPath, playSeries, readTeams, sideName, type GroundChoice, type LabSeries, type TeamChoice, type TeamsQuery, type TeamsState } from "@/lib/lab-teams";
 import { cn } from "@/lib/utils";
 import { pageMeta } from "@/lib/site";
@@ -19,14 +20,15 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   const q = await searchParams;
   const s = readTeams(q);
   return pageMeta({
-    title: s.seed ? `${sideName(s, "a")} v ${sideName(s, "b")}: best of five` : "Team v team: any players, any year",
+    title: s.seed ? `${sideName(s, "a")} v ${sideName(s, "b")}${s.format === "W-T20I" ? ", women’s T20I" : ""}: best of five` : "Team v team: any players, any year",
     description: "India 2011 v Australia 2003? All-time Mumbai v all-time Chennai? Pick two sides, or choose every player yourself, and play a best of five, ball by ball.",
     ...(Object.keys(q).length ? { noindex: true } : { path: "/lab/teams" }),
   });
 }
 
 export default async function LabTeamsPage({ searchParams }: { searchParams: SP }) {
-  const s = readTeams(await searchParams);
+  const q = await searchParams;
+  const s = readTeams(q, await siteGender(typeof q.g === "string" ? q.g : undefined));
   const [{ teams, grounds }, picked, played] = await Promise.all([
     api<{ teams: TeamChoice[]; grounds: GroundChoice[] }>("/lab/teams", { format: s.format }),
     lineups(s),

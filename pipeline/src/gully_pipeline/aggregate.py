@@ -315,15 +315,18 @@ _FORM_CATS = ["wickets", "dots", "ones", "twos", "threes", "fours", "sixes"]
 # competition, so league-adjusted ratings read as "vs the IPL average" (T20) or
 # "vs full-member internationals" (ODI). Strength is per competition, not per
 # year (more stable; ageing would otherwise leak into year factors).
-LEAGUE_REF = {"T20": "Indian Premier League", "ODI": "intl-full", "Test": "intl-full"}
+LEAGUE_REF = {"T20": "Indian Premier League", "ODI": "intl-full", "Test": "intl-full", "W-T20": "intl-full"}
+# One format per family, holding all its matches (the others are subsets of these, and
+# adding them would count balls twice). Women's ODIs have no family yet: too few matches.
+FAMILY_FORMATS = "('T20', 'ODI', 'Test', 'W-T20')"
 LEAGUE_ITERATIONS = 60
 K_LEAGUE_PLAYER = 300    # balls of prior pulling a player's rating toward 1 in the fit
 K_LEAGUE_CTX = 2000      # balls of prior pulling a competition's factor toward 1
 
 
 def _fam(col: str) -> str:
-    # Women's formats get a family of their own, so they never take men's league factors.
-    return (f"CASE WHEN {col} LIKE 'W-%' OR {col} = 'WPL' THEN 'W' "
+    # Women's formats get families of their own, so they never take men's league factors.
+    return (f"CASE WHEN {col} IN ('W-T20', 'W-T20I', 'WPL') THEN 'W-T20' WHEN {col} = 'W-ODI' THEN 'W-ODI' "
             f"WHEN {col} = 'ODI' THEN 'ODI' WHEN {col} = 'Test' THEN 'Test' ELSE 'T20' END")
 
 
@@ -339,7 +342,7 @@ def league_strength(con) -> dict:
             SELECT '{role}' AS role, {_fam('p.format')} AS fam, p.pid, p.ctx,
                    unnest({cats}) AS cat, unnest({obs}) AS o, unnest({exp}) AS x, p.balls
             FROM {pc} p JOIN {ctx} c USING (format, ctx, yr, phase)
-            WHERE p.format IN ('T20', 'ODI', 'Test') AND c.balls > 0""")
+            WHERE p.format IN {FAMILY_FORMATS} AND c.balls > 0""")
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE ls_obs AS
         SELECT role, fam, pid, ctx, cat, sum(o) AS o, sum(x) AS x, sum(balls) AS balls
@@ -469,8 +472,7 @@ ORDER BY as_of, half_life, pid, format, phase, role;
 # o/x = 1 means "as good as an average batter facing spin in these matches".
 # Built per as_of (data before that year only, like player_phase_form) for honest
 # validation; MATCHUP_ALL_DATA holds everything. Needs players' styles (Wikipedia).
-# Families come from the formats 'Test', 'ODI' and 'T20' only: 'T20' already holds
-# every T20 match, so adding 'IPL' and 'T20I' on top would count those balls twice.
+# Families come from FAMILY_FORMATS only, so no ball is counted twice.
 MATCHUP_ALL_DATA = 9999
 
 
@@ -509,12 +511,12 @@ base AS (
     SELECT g.as_of, 'bat' AS role, m.pid, {_fam('m.format')} AS fam, m.split, sum(m.balls) AS balls, {o}, {x}
     FROM mu_bat m JOIN ctx_bat c USING (format, ctx, yr, phase) CROSS JOIN grid g
     WHERE m.yr < g.as_of AND c.balls > 0
-      AND m.format IN ('T20', 'ODI', 'Test') GROUP BY ALL
+      AND m.format IN {FAMILY_FORMATS} GROUP BY ALL
     UNION ALL
     SELECT g.as_of, 'bowl' AS role, m.pid, {_fam('m.format')} AS fam, m.split, sum(m.balls) AS balls, {o}, {x}
     FROM mu_bowl m JOIN ctx_bowl c USING (format, ctx, yr, phase) CROSS JOIN grid g
     WHERE m.yr < g.as_of AND c.balls > 0
-      AND m.format IN ('T20', 'ODI', 'Test') GROUP BY ALL
+      AND m.format IN {FAMILY_FORMATS} GROUP BY ALL
 ),
 league AS (SELECT as_of, role, fam, split, {ratio} FROM base GROUP BY ALL)
 SELECT b.as_of, b.role, b.pid AS player_id, b.fam, b.split, b.balls, {adj}

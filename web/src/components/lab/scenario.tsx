@@ -4,10 +4,11 @@ import { ArrowsLeftRightIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { PlayerSlot, type P } from "@/components/compare-picker";
+import { FormatPick } from "@/components/lab/format-pick";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { FORMAT_LABEL } from "@/lib/api";
-import { choices, KNOB_LABEL, LAB_FORMATS, labPath, readLab, type Knob, type LabFormat, type LabState } from "@/lib/lab";
+import { genderOf } from "@/lib/api";
+import { choices, KNOB_LABEL, labPath, readLab, type Knob, type LabFormat, type LabState } from "@/lib/lab";
 import { cn } from "@/lib/utils";
 
 // Tucked away at first: most people want the players and the moment.
@@ -31,6 +32,9 @@ export function Scenario({ state, batter, bowler }: { state: LabState; batter: P
       router.push(labPath(to), { scroll: false });
     });
   }
+  // Men's and women's players don't mix: crossing over starts again.
+  const pickFormat = (format: LabFormat) =>
+    go(genderOf(format) === genderOf(now.format) ? { format } : { format, batter: null, bowler: null });
   const options = choices(now.format);
   const start0 = readLab({ format: now.format });
   const [more, setMore] = useState(EXTRA.some((k) => state[k] !== start0[k]));
@@ -40,17 +44,16 @@ export function Scenario({ state, batter, bowler }: { state: LabState; batter: P
 
   return (
     <div className="border bg-card" aria-busy={waiting}>
+      <div className="border-b p-4 sm:p-5"><FormatPick value={now.format} onPick={pickFormat} /></div>
       <div className="grid grid-cols-1 gap-5 p-4 sm:p-5 md:grid-cols-[1fr_auto_1fr] md:items-start">
-        <PlayerSlot label="Batter" tone="a" value={now.batter} onChange={(p) => go({ batter: p })} gender="male" />
+        <PlayerSlot label="Batter" tone="a" value={now.batter} onChange={(p) => go({ batter: p })} gender={genderOf(now.format)} />
         <Button variant="outline" size="icon" className="size-11 justify-self-center md:mt-6" aria-label="Swap batter and bowler"
           disabled={!now.batter && !now.bowler} onClick={() => go({ batter: now.bowler, bowler: now.batter })}>
           <ArrowsLeftRightIcon className="rotate-90 md:rotate-0" />
         </Button>
-        <PlayerSlot label="Bowler" tone="b" value={now.bowler} onChange={(p) => go({ bowler: p })} gender="male" />
+        <PlayerSlot label="Bowler" tone="b" value={now.bowler} onChange={(p) => go({ bowler: p })} gender={genderOf(now.format)} />
       </div>
-      <div className="grid grid-cols-1 gap-x-8 gap-y-5 border-t p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-3">
-        <Choice label="Format" value={now.format} onPick={(v) => go({ format: v as LabFormat })}
-          options={LAB_FORMATS.map((f) => ({ value: f, label: FORMAT_LABEL[f] }))} />
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 border-t p-4 sm:p-5 md:grid-cols-2">
         {(["stage", "in"] as const).map(knob)}
         <button type="button" aria-expanded={more} onClick={() => setMore(!more)}
           className="tap justify-self-start font-mono text-xs uppercase underline underline-offset-4 hover:text-signal md:col-span-full">

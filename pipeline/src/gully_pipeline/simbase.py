@@ -37,6 +37,16 @@ ENVS = {
     "ODI_recent": ("ODI", 2023, 2026, 50),
     "Test": ("Test", None, None, 0),     # overs 0 = no limit (two innings each)
 }
+# Women's cricket has a T20 family of its own. Its T20Is are those between the ten leading
+# sides, whose scoring is far above the rest's (Zimbabwe, a full member, have not beaten one
+# of them), and recent: totals averaged 133 in 2020-23 and 148 since.
+WOMENS_SIDES = ("('Australia', 'Bangladesh', 'England', 'India', 'Ireland', 'New Zealand', 'Pakistan', "
+                "'South Africa', 'Sri Lanka', 'West Indies')")
+WOMENS_ENVS = {
+    "W-T20": ("W-T20", None, None, 20),
+    "W-T20I": ("W-T20I", 2024, 2026, 20),
+    "WPL": ("WPL", None, None, 20),
+}
 # Resource (remaining-runs) tables are built on the large all-time format sets
 # and rescaled per environment by its average first-innings total.
 RESOURCE_BASE = {20: "T20", 50: "ODI"}
@@ -45,8 +55,10 @@ RETIRED = "('retired hurt', 'retired not out', 'retired out')"
 MIN_CELL = 40  # min innings-states per resource cell before smoothing kicks in
 
 
-def _env_view(con, fmt: str, y0: int | None, y1: int | None) -> None:
+def _env_view(con, fmt: str, y0: int | None, y1: int | None, leading_sides: bool = False) -> None:
     yr = f"AND year(start_date) BETWEEN {y0} AND {y1}" if y0 else ""
+    if leading_sides:
+        yr += f" AND batting_team IN {WOMENS_SIDES} AND bowling_team IN {WOMENS_SIDES}"
     con.execute(f"""
         CREATE OR REPLACE TEMP VIEW e AS
         SELECT d.* EXCLUDE (phase), {TEST_PHASE.format(table='d')} AS phase
@@ -247,37 +259,62 @@ def _priors(con, fmt: str) -> dict[str, list[float]]:
     return out
 
 
-def build_simbase(parquet_dir: Path, db_path: Path, out: Path = OUT_PATH) -> dict:
+def _env(con, spec: tuple, family: str) -> dict:
+    fmt, y0, y1, overs = spec
+    _env_view(con, fmt, y0, y1, leading_sides=fmt == "W-T20I")
+    return {"format": fmt, "family": family, "years": [y0, y1] if y0 else None, "overs": overs,
+            "phases": _phase_counts(con),
+            "extras": _extras(con),
+            "first_innings": _score_dist(con, overs),
+            **({"test_shape": _test_shape(con)} if overs == 0 else {})}
+
+
+def _connect(parquet_dir: Path, db_path: Path):
+    """Deliveries and matches of both genders: match_formats keeps them apart, as no
+    format holds both."""
     pq = parquet_dir.as_posix()
-    result: dict = {"envs": {}, "resources": {}, "phases": {
-        "20": [[0, "PP"], [6, "middle"], [15, "death"]],
-        "50": [[0, "PP"], [10, "middle"], [40, "death"]],
-        "0": [[0, "PP"], [15, "middle"], [80, "death"]],   # Tests: new / middle / old ball
-    }}
-    with duckdb.connect(str(db_path), read_only=True) as con:
-        con.execute(f"""
-            -- The simulator plays men's cricket: women's matches don't set its base rates.
-            CREATE TEMP VIEW d AS SELECT * FROM read_parquet('{pq}/deliveries.parquet')
-                                  WHERE NOT is_super_over AND coalesce(gender, 'male') = 'male';
-            CREATE TEMP VIEW m AS SELECT * FROM read_parquet('{pq}/matches.parquet')
-                                  WHERE coalesce(gender, 'male') = 'male';
-        """)
-        for name, (fmt, y0, y1, overs) in ENVS.items():
-            _env_view(con, fmt, y0, y1)
-            family = {"Test": "Test", "ODI": "ODI"}.get(fmt, "T20")
-            result["envs"][name] = {
-                "format": fmt, "family": family, "years": [y0, y1] if y0 else None, "overs": overs,
-                "phases": _phase_counts(con),
-                "extras": _extras(con),
-                "first_innings": _score_dist(con, overs),
-                **({"test_shape": _test_shape(con)} if overs == 0 else {}),
-            }
+    con = duckdb.connect(str(db_path), read_only=True)
+    con.execute(f"""
+        CREATE TEMP VIEW d AS SELECT * FROM read_parquet('{pq}/deliveries.parquet') WHERE NOT is_super_over;
+        CREATE TEMP VIEW m AS SELECT * FROM read_parquet('{pq}/matches.parquet');
+    """)
+    return con
+
+
+def build_womens_simbase(parquet_dir: Path, db_path: Path, out: Path = OUT_PATH) -> dict:
+    """Adds (or refreshes) the women's environments, leaving the men's as they are."""
+    result = json.loads(out.read_text())
+    with _connect(parquet_dir, db_path) as con:
+        for name, spec in WOMENS_ENVS.items():
+            result["envs"][name] = {**_env(con, spec, "W-T20"), "resources": "W-T20"}
+        _env_view(con, "W-T20", None, None)
+        result["resources"]["W-T20"] = {"env": "W-T20", **_resources(con, 20)}
+        result["priors"]["W-T20"] = _priors(con, "W-T20")
+    out.write_text(json.dumps(result, separators=(",", ":")))
+    return {**result, "envs": {n: result["envs"][n] for n in WOMENS_ENVS}}
+
+
+def build_simbase(parquet_dir: Path, db_path: Path, out: Path = OUT_PATH) -> dict:
+    """The men's environments. Women's ones already in the file are kept."""
+    old = json.loads(out.read_text()) if out.exists() else {}
+    result: dict = {
+        "envs": {}, "resources": {},
+        "phases": {
+            "20": [[0, "PP"], [6, "middle"], [15, "death"]],
+            "50": [[0, "PP"], [10, "middle"], [40, "death"]],
+            "0": [[0, "PP"], [15, "middle"], [80, "death"]],   # Tests: new / middle / old ball
+        }}
+    with _connect(parquet_dir, db_path) as con:
+        for name, spec in ENVS.items():
+            result["envs"][name] = _env(con, spec, {"Test": "Test", "ODI": "ODI"}.get(spec[0], "T20"))
         for overs, env in RESOURCE_BASE.items():
             fmt, y0, y1, _ = ENVS[env]
             _env_view(con, fmt, y0, y1)
             result["resources"][str(overs)] = {"env": env, **_resources(con, overs)}
         result["priors"] = {fmt: _priors(con, fmt) for fmt in ("T20", "ODI", "Test")}
         result["prior_thresholds"] = {"bat_balls": PRIOR_BAT_BALLS, "bowl_balls": PRIOR_BOWL_BALLS}
+    for part in ("envs", "resources", "priors"):
+        result[part].update({k: v for k, v in old.get(part, {}).items() if k.startswith("W")})
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, separators=(",", ":")))
     return result

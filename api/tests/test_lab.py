@@ -95,7 +95,17 @@ def test_what_it_turns_away(client):
     ask(client, 422, format="WPL")
     ask(client, 422, balls=600)
     women = client.get("/api/v1/players", params={"gender": "female", "limit": 1}).json()["items"][0]["id"]
-    assert "men's" in ask(client, 422, bowler=women)["detail"]
+    assert "can't meet" in ask(client, 422, bowler=women)["detail"]
+
+
+def test_womens_t20i_duel(client):
+    mandhana, schutt = "5d2eda89", "17608a6f"
+    d = ask(client, batter=mandhana, bowler=schutt, format="W-T20I", phase="PP")
+    assert not d["batter"]["thin"] and not d["bowler"]["thin"]
+    assert 2 < d["figures"]["runs"] < 25 and 0 < d["figures"]["out_pct"] < 60
+    men = ask(client, format="T20I", phase="PP")
+    assert d["average"]["runs"] < men["average"]["runs"]        # rates of their own
+    ask(client, 422, format="W-T20I")                           # Kohli v Bumrah
 
 
 @pytest.mark.parametrize("fmt", ["Test", "ODI", "T20I", "IPL"])

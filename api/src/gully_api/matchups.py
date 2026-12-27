@@ -10,7 +10,7 @@ average player managed against that kind of opponent in those games.
 Formats are grouped as the pipeline groups them: Test, ODI, and T20 (all T20
 cricket together: T20Is, the IPL and the other leagues)."""
 
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel
 
@@ -63,10 +63,10 @@ def build(row: dict[str, Any]) -> Matchup:
 
 def for_player(conn, player_id: str, fam: str | None = None) -> list[Matchup]:
     """Every matchup split for a player (one family if given), in a fixed order.
-    Men's cricket only: women's formats have no family (pass fam=None for all)."""
-    rows = conn.execute(
-        "SELECT * FROM player_matchups WHERE player_id = %s" + (" AND fam = %s" if fam else ""),
-        (player_id, fam) if fam else (player_id,)).fetchall()
+    Men's cricket only: women's T20 splits are in the table for the match engine, but
+    aren't shown on pages yet."""
+    rows = conn.execute("SELECT * FROM player_matchups WHERE player_id = %s AND fam = ANY(%s)",
+                        (player_id, [fam] if fam else list(get_args(Family)))).fetchall()
     order = {s: i for i, s in enumerate(["Test", "ODI", "T20", "bat", "bowl", "pace", "spin", "L", "R"])}
     rows = sorted(rows, key=lambda r: (order.get(r["fam"], 9), order.get(r["role"], 9), order.get(r["split"], 9)))
     return [build(r) for r in rows if r["balls"]]
