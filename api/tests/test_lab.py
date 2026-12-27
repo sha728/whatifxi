@@ -8,12 +8,15 @@ from fastapi.testclient import TestClient
 from gully_api import lab
 from gully_api.main import app
 from gully_api.sim.rates import RUNS
+from test_players import _db_loaded
 
 KOHLI, BUMRAH = "ba607b88", "462411b3"
 
 
 @pytest.fixture(scope="module")
 def client():
+    if not _db_loaded():        # where REQUIRE_DB is set, test_players fails instead
+        pytest.skip("Postgres not running or not loaded")
     with TestClient(app) as c:
         yield c
 
