@@ -6,6 +6,7 @@ import psycopg
 from fastapi import APIRouter, FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from . import compare, h2h, lab, lab_teams, memory, meta, players, popular, sitemap, splits, venues
 from .xi import router as xi_router
@@ -73,6 +74,11 @@ class RetryOnLostDatabase:
 
 
 app.add_middleware(RetryOnLostDatabase)
+# Outermost, so remembered answers are compressed too. Render's free plan includes 5 GB
+# of outbound traffic a month, and the site's server fetching player pages for crawlers
+# was using most of it: JSON shrinks to a fraction of its size. Small answers are sent
+# as they are; WebSockets (auction rooms) pass through untouched.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 v1 = APIRouter(prefix="/api/v1")

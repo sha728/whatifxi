@@ -105,7 +105,7 @@ export function matchPath(s: TeamsState, n: number, live = false) {
 
 async function ask<T>(path: string): Promise<{ data?: T; error?: string }> {
   try {
-    const r = await fetch(`${API_URL}${path}`, { next: { revalidate: process.env.NODE_ENV === "production" ? 3600 : 0 } });
+    const r = await fetch(`${API_URL}${path}`, { next: { revalidate: process.env.NODE_ENV === "production" ? 86400 : 0 } });
     if (r.ok) return { data: await r.json() };
     const { detail } = await r.json().catch(() => ({}));
     return { error: r.status < 500 && typeof detail === "string" ? detail : "Couldn’t play that one. Try again in a minute." };

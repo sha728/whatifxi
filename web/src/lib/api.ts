@@ -314,8 +314,10 @@ export async function api<T>(path: string, params: Record<string, string | numbe
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }
-  // Stats change weekly: cache for an hour in production, never in development.
-  const res = await fetch(url, { next: { revalidate: process.env.NODE_ENV === "production" ? 3600 : 0 } });
+  // Stats change weekly: cache for a day in production (the API remembers answers for a
+  // day too), never in development. Every fetch the site's server saves is traffic the
+  // API on Render's free plan doesn't have to send.
+  const res = await fetch(url, { next: { revalidate: process.env.NODE_ENV === "production" ? 86400 : 0 } });
   if (res.status === 404) throw new NotFound(path);
   if (!res.ok) throw new Error(`API ${res.status} for ${url.pathname}`);
   return res.json() as Promise<T>;
