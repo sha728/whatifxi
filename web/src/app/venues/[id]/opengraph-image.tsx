@@ -1,5 +1,5 @@
 import { api, fmt, mainFormat, FORMAT_LABEL, type VenuePage } from "@/lib/api";
-import { card, OG_SIZE } from "@/lib/og";
+import { card, cardOrFallback, OG_SIZE } from "@/lib/og";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
@@ -8,6 +8,10 @@ export const alt = "Ground records on What If XI";
 /** The ground's busiest format: what a first innings is worth and how chasing goes. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const id = encodeURIComponent((await params).id);
+  return cardOrFallback("GROUND RECORDS", () => draw(id));
+}
+
+async function draw(id: string) {
   const base = await api<VenuePage>(`/venues/${id}`);
   const main = mainFormat(base.formats.filter((f) => f.format !== "T20" && f.format !== "W-T20")) ?? mainFormat(base.formats);
   const cur = main ? (await api<VenuePage>(`/venues/${id}`, { format: main })).formats.find((f) => f.format === main) : undefined;
