@@ -43,7 +43,7 @@ async function ask(s: LabState): Promise<{ duel?: Duel; error?: string }> {
     batter: s.bat!, bowler: s.bowl!, format: s.format, phase: s.stage, batter_state: s.in, intent: s.intent, ground: s.ground, balls: s.balls,
   });
   try {
-    const r = await fetch(`${API_URL}/lab/duel?${q}`, { next: { revalidate: process.env.NODE_ENV === "production" ? 3600 : 0 } });
+    const r = await fetch(`${API_URL}/lab/duel?${q}`, { next: { revalidate: process.env.NODE_ENV === "production" ? 86400 : 0 } });
     if (r.ok) return { duel: await r.json() };
     const { detail } = await r.json().catch(() => ({}));
     if (r.status === 404) return { error: "One of those players isn’t in the records." };
