@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { profile } from "@/components/compare/view";
 import { displayName, fmt, FORMAT_LABEL } from "@/lib/api";
 import { kindsOf, sharedFormat, sharedFormats } from "@/lib/compare";
-import { card, OG_SIZE, type Stat } from "@/lib/og";
+import { card, cardOrFallback, OG_SIZE, type Stat } from "@/lib/og";
 import { pairIds } from "@/lib/pairs";
 
 export const size = OG_SIZE;
@@ -11,7 +11,12 @@ export const alt = "Two players compared on What If XI";
 
 /** Both names over their runs (or wickets) and averages in the format they share most. */
 export default async function Image({ params }: { params: Promise<{ pair: string }> }) {
-  const ids = pairIds((await params).pair);
+  const pair = (await params).pair;
+  return cardOrFallback("HEAD TO HEAD", () => draw(pair));
+}
+
+async function draw(pair: string) {
+  const ids = pairIds(pair);
   const [a, b] = ids ? await Promise.all(ids.map(profile)) : [null, null];
   if (!a || !b) notFound();
   const main = sharedFormat(a, b);
